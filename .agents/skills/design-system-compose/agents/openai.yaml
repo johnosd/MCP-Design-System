@@ -1,0 +1,4 @@
+interface:
+  display_name: "Combinar design systems"
+  short_description: "Combina design systems e seus sites locais"
+  default_prompt: "Use $design-system-compose para criar um novo design system combinando duas ou mais referências locais e seus sites baixados."
