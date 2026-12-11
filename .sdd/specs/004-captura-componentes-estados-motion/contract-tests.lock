@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "slug": "004-captura-componentes-estados-motion",
+  "runner": "python-unittest",
+  "case_count": 5,
+  "files": [
+    {
+      "path": "tests/test_component_evidence_contract.py",
+      "sha256": "a7c0567051ccbe4598931ab3acf063e469381503f24a3e82e231f24615ad5c12",
+      "cases": 5
+    },
+    {
+      "path": "tests/component_evidence_fixtures.py",
+      "sha256": "e7e008fb40d69237e803e793402dfc607ba77b3b8951a14a94d324d714150158",
+      "cases": 0
+    }
+  ]
+}

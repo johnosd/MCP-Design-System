@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "slug": "001-website-downloader-captura-completa",
+  "runner": "python-unittest",
+  "case_count": 5,
+  "files": [
+    {
+      "path": "tests/test_capture_complete_contract.py",
+      "sha256": "da8cf597b2be3d4a11149cd9ca39634aa99794a6f2884c7d54f60099e22a5646",
+      "cases": 5
+    },
+    {
+      "path": "tests/capture_complete_fixtures.py",
+      "sha256": "94ddccf2daeeefe30493706b19a978e492c42e74871694da0deda5eb6b7adca1",
+      "cases": 0
+    }
+  ]
+}

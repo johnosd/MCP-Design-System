@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "slug": "002-design-system-extracao-deterministica",
+  "runner": "python-unittest",
+  "case_count": 5,
+  "files": [
+    {
+      "path": "tests/test_design_system_contract.py",
+      "sha256": "bd5e678f69078fb747c7faab75e6d47a4c534efb8bff1617c55af6b214ca86bd",
+      "cases": 5
+    },
+    {
+      "path": "tests/design_system_fixtures.py",
+      "sha256": "6fb724002c804a8fd1be13c98b25d4cde1e3ebbcab91fe9bc75c3d68878f1871",
+      "cases": 0
+    }
+  ]
+}

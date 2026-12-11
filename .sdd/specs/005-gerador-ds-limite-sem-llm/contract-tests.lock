@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "slug": "005-gerador-ds-limite-sem-llm",
+  "runner": "python-unittest",
+  "case_count": 5,
+  "files": [
+    {
+      "path": "tests/test_ds_limit_contract.py",
+      "sha256": "96517f480e8e7c667b27014b35ec9adc72b453a30bf35ca8440a16748e55f88d",
+      "cases": 5
+    },
+    {
+      "path": "tests/ds_limit_fixtures.py",
+      "sha256": "d023b658d55e725f75cc398d020f939c26e7a8553bccce4af00ab08ee07e96ba",
+      "cases": 0
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "site_key": "fiap.com.br",
+  "status": "repaired",
+  "changed_files": [
+    ".design-system-manifest.json",
+    "design-system.html",
+    "generation-report.json"
+  ],
+  "unchanged_files": 1194,
+  "tokens_unchanged": true,
+  "presentation": {
+    "background": "rgb(0, 0, 0)",
+    "color": "rgb(255, 255, 255)",
+    "font_family": "\"Gotham HTF\"",
+    "origin": "source_text",
+    "contrast_ratio": 21.0,
+    "reason": "O par de cores do body da fonte não era legível na documentação. Tokens e exemplos mantêm os valores originais.",
+    "repair": "design-system-fiap-catalogo-preto"
+  },
+  "before_hashes": {
+    ".design-system-manifest.json": "13603222f36e2bad05741d3a60336cd0acc21e4b2edfc03261dec132bfb2029c",
+    "design-system.html": "d333d41d08e6a3497415bc160786e28a0a1673a866d42fbf77530c5e536b82e5",
+    "generation-report.json": "a02fed4c83773d7dcf16c9d68074d968a2ab0ae1e4437fd03f6a04c4ad371cd0"
+  },
+  "after_hashes": {
+    ".design-system-manifest.json": "6aedee2f494c873644d812eb9c7f9fbeead4d86fceb2df2b0ba1402807efd8cd",
+    "design-system.html": "1e7ca3cefebb8745f65fb47cc5184478046c548e8e362365728a7777deb45ee8",
+    "generation-report.json": "3833679aad08c06970f7e2168230a5b3ed554b12cf6e2feadf66900c6da8fdcd"
+  }
+}

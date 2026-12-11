@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "slug": "003-captura-paralela-e-motion",
+  "runner": "python-unittest",
+  "case_count": 5,
+  "files": [
+    {
+      "path": "tests/test_capture_motion_contract.py",
+      "sha256": "7c55c40bb16a18f003ced724d787cb62376fc1f34542b84405c7547d5c238052",
+      "cases": 5
+    }
+  ]
+}

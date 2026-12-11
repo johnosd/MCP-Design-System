@@ -1,0 +1,39 @@
+{
+  "status": "passed",
+  "results": [
+    {
+      "mode": "file",
+      "color": "rgb(255, 255, 255)",
+      "background": "rgb(0, 0, 0)",
+      "title": "fiap.com.br\nDesign system",
+      "fonts": [
+        {
+          "family": "Gotham HTF",
+          "weight": "700"
+        },
+        {
+          "family": "Gotham HTF",
+          "weight": "400"
+        }
+      ]
+    },
+    {
+      "mode": "http",
+      "color": "rgb(255, 255, 255)",
+      "background": "rgb(0, 0, 0)",
+      "title": "fiap.com.br\nDesign system",
+      "fonts": [
+        {
+          "family": "Gotham HTF",
+          "weight": "700"
+        },
+        {
+          "family": "Gotham HTF",
+          "weight": "400"
+        }
+      ]
+    }
+  ],
+  "blocked_requests": [],
+  "external_requests": []
+}
