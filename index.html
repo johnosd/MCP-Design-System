@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NeoStudy — Programas de referência</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/learning.css"><script src="/app.js" defer></script><script src="/learning.js" defer></script></head>
+<body>
+<a class="skip" href="#main">Ir para os programas</a>
+<header class="topbar"><a href="/" class="brand" aria-label="NeoStudy início"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M4 23V7l11 16V7M21 7h5M21 15h5M21 23h5"/></svg><span>NeoStudy</span></a><span class="local">Seu acervo · local</span><button id="guide-button" class="quiet">Como incluir materiais</button></header>
+<main id="main">
+<section id="home-view" aria-labelledby="home-title">
+<div class="home-intro"><h1 id="home-title">Seu próximo programa começa aqui.</h1><p>Conte o que você quer aprender. Crie um programa e pesquise os cursos que vão servir de referência.</p></div>
+<form id="learning-form" class="learning-form">
+<label for="learning-prompt">O que você quer aprender?</label>
+<textarea id="learning-prompt" name="prompt" rows="3" maxlength="2000" required placeholder="Ex.: Quero criar um programa de Forward Deployed Engineer, com foco em IA e implantação de soluções para clientes."></textarea>
+<div class="learning-form-bottom"><label for="learning-name">Nome do programa <span>(opcional)</span><input id="learning-name" name="name" maxlength="200" placeholder="Ex.: Forward Deployed Engineer"></label><button class="primary" type="submit" id="start-learning">Criar programa e pesquisar</button></div>
+<p id="research-engine-note" class="muted"></p><div id="learning-feedback" role="status" aria-live="polite"></div>
+</form>
+<div class="home-list-heading"><div><h2>Meus programas de aprendizagem</h2><p>Retome a pesquisa e os materiais de cada programa.</p></div><button id="refresh-home" class="quiet">Atualizar programas</button></div>
+<label class="search home-search"><span class="sr">Buscar meus programas</span><input id="learning-search" type="search" placeholder="Buscar nos seus programas" autocomplete="off"></label>
+<div id="learning-projects" aria-live="polite"><p class="muted">Carregando seus programas…</p></div>
+</section>
+<section id="project-view" hidden>
+<nav class="project-nav"><button id="back-home" class="quiet">Meus programas de aprendizagem</button><span id="project-name"></span></nav>
+<section class="intro"><div><h1>Cursos de referência</h1><p>Veja o que foi coletado, o que vale revisar e o que ainda falta.</p></div><button id="add-button" class="primary" disabled>+ Incluir referência</button></section>
+<div class="collectionbar"><label for="project">Programa de aprendizagem</label><select id="project" aria-label="Selecionar coleção"></select><span id="collection-info"></span><button id="refresh" class="quiet">Atualizar dados</button></div>
+<div id="global-message" role="status" aria-live="polite"></div>
+<section id="research-panel" class="research-panel" aria-labelledby="research-title"></section>
+<section id="guide" class="workspace guide" hidden aria-labelledby="guide-title"><div class="section-heading"><h2 id="guide-title">Seu fluxo de revisão</h2><button id="close-guide" class="quiet">Voltar aos programas</button></div>
+<div class="guide-columns"><div><h3>Incluir um curso de referência</h3><p>Use <strong>Incluir referência</strong>. Informe nome, instituição, link oficial e por que ele interessa ao curso. Ele aparece na coleção selecionada como não avaliado.</p><h3>Incorporar um arquivo</h3><p>Abra o programa e escolha <strong>Importar arquivo</strong>. Se o site pedir e-mail, cadastro ou login, você pode baixar por conta própria e selecionar o arquivo aqui. Informe o link de onde ele veio.</p></div><div><h3>Onde os arquivos ficam</h3><p>O painel copia o arquivo para <code>data/cursos/</code> na pasta da coleção, com nome único e hash. O histórico fica em <code>state/</code>. Não é necessário mover arquivos ou editar JSON.</p><p id="storage-guide" class="path"></p><h3>O que significa importar</h3><p>O original fica preservado e visível imediatamente. A indicação <strong>Aguardando conferência</strong> permanece até uma avaliação curricular posterior. Importar não apaga lacunas e não gera uma ementa automaticamente.</p></div></div></section>
+<section id="editor" class="workspace editor" hidden aria-labelledby="editor-title">
+<div class="section-heading"><h2 id="editor-title">Incluir referência</h2><button id="cancel-editor" class="quiet">Cancelar</button></div>
+<p id="editor-context"></p>
+<form id="program-form" hidden><div class="form-grid"><label>Nome do programa *<input name="name" required maxlength="1000" autocomplete="off"></label><label>Instituição<input name="provider" maxlength="1000" autocomplete="organization"></label><label>Link oficial *<input name="url" type="url" required placeholder="https://…" maxlength="4000"></label><label>Idioma<input name="language" placeholder="Português, inglês…" maxlength="100"></label><label class="full">Por que este curso é relevante? *<textarea name="relevance" required maxlength="4000" rows="3"></textarea></label></div><p class="muted">A inclusão é manual. Reputação, adequação e conteúdo começam sem verificação.</p><button type="submit" class="primary">Salvar referência</button></form>
+<form id="upload-form" hidden><div class="form-grid"><label class="full">Arquivo original *<input name="file" type="file" required aria-describedby="file-help"><span id="file-help">Até 25 MiB. O arquivo será preservado como recebido.</span></label><label class="full">Link de origem *<input name="sourceUrl" type="url" required placeholder="https://…" maxlength="4000"></label><label class="full">Observação<textarea name="note" maxlength="4000" rows="2" placeholder="Ex.: prospecto obtido após cadastro no site."></textarea></label></div><p class="muted">O arquivo aparecerá como aguardando conferência. As lacunas registradas continuarão visíveis.</p><button type="submit" class="primary">Importar e preservar arquivo</button></form>
+<p id="form-message" role="status" aria-live="polite"></p></section>
+<section id="catalog">
+<div class="toolbar"><label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span class="sr">Buscar programas</span><input id="search" type="search" placeholder="Buscar curso ou instituição" autocomplete="off"></label><label class="filter-label">Qualidade<select id="quality"><option value="">Todas as qualidades</option value="verified">Ementa verificada</option><option value="documento_conferido">Documento conferido</option><option value="partial">Conteúdo parcial</option><option value="insufficient">Conteúdo insuficiente</option><option value="acesso_pendente">Acesso pendente</option><option value="not_evaluated">Não avaliado</option></select></label><label class="check-filter"><input type="checkbox" id="pending-only"> Com lacunas</label><label class="check-filter"><input type="checkbox" id="manual-only"> Aguardando conferência</label></div>
+<div class="overview" id="overview" aria-label="Resumo da coleção"></div>
+<div class="catalog-heading"><h2>Cursos encontrados <span id="result-count"></span></h2><span class="muted">Qualidade refere-se ao material coletado</span></div>
+<div class="catalog-layout"><div class="program-list"><div class="list-labels"><span>Programa / instituição</span><span>Coleta</span></div><div id="programs" aria-label="Programas coletados"></div></div><section id="detail" class="detail" aria-label="Detalhes do programa"><p class="muted">Carregando coleção…</p></section></div>
+</section>
+</section>
+<footer><span>Originais preservados. Lacunas explícitas.</span><span id="revision"></span></footer>
+</main>
+</body></html>

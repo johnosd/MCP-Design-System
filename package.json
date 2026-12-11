@@ -1,0 +1,12 @@
+{
+  "devDependencies": {
+    "prettier": "^3.8.3"
+  },
+  "scripts": {
+    "setup:downloader": "uv sync --locked && uv run --locked python -m playwright install chromium",
+    "start": "uv run --locked python -m website_downloader.app",
+    "download": "uv run --locked python -m website_downloader",
+    "test": "uv run --locked python -m unittest discover -s tests -v",
+    "test:download": "uv run --locked python tests/smoke_download.py"
+  }
+}
