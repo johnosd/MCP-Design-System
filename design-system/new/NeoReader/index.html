@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1" />
+  <title>NeoReader — Design System</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700;900&family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Main CSS -->
+  <link rel="stylesheet" href="css/neoreader.css">
+</head>
+<body>
+
+  <!-- Background Animado -->
+  <div class="ambient-background" aria-hidden="true">
+    <div class="ambient-glow glow-1"></div>
+    <div class="ambient-glow glow-2"></div>
+  </div>
+
+  <!-- Navegação -->
+  <nav class="ds-nav">
+    <a href="index.html" class="ds-nav-logo">Neo<span>Reader</span></a>
+    <ul class="ds-nav-links">
+      <li><a href="index.html" class="active">Hero</a></li>
+      <li><a href="foundations.html" >Foundations</a></li>
+      <li><a href="components.html" >Components</a></li>
+    </ul>
+    <div class="ds-nav-actions">
+      <a href="#" class="btn-login">Entrar</a>
+    </div>
+  </nav>
+
+  <main class="ds-main">
+<header id="hero" class="hero-section">
+      
+      <!-- Fundo: Imagem de colagem oficial da Netflix -->
+      <div class="hero-bg-image" aria-hidden="true"></div>
+
+      <!-- Overlay Escuro para Contraste -->
+      <div class="hero-overlay"></div>
+
+      <!-- Conteúdo da Hero -->
+      <div class="hero-content">
+        <h1 class="hero-headline">Milhares de livros. Uma experiência feita para viciar em leitura.</h1>
+        <p class="hero-subheadline">Explore romances, fantasia, negócios, suspense e muito mais em uma plataforma pensada para quem quer descobrir, salvar e ler grandes histórias sem atrito.</p>
+        
+        <form class="hero-form" onsubmit="event.preventDefault();">
+          <input type="email" class="hero-input" placeholder="Digite seu e-mail" required />
+          <button type="submit" class="hero-cta">
+            Começar agora
+            <i data-lucide="arrow-right" stroke-width="2" width="20" height="20"></i>
+          </button>
+        </form>
+        
+        <p class="hero-microcopy">Leitura ilimitada a partir de R$ 19,90. Cancele quando quiser.</p>
+      </div>
+
+    </header>
+  </main>
+
+
+  <!-- Main JS -->
+  <script src="js/neoreader.js"></script>
+</body>
+</html>

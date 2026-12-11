@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="pt-BR" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1" />
+  <title>NeoReader — Foundations</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700;900&family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Main CSS -->
+  <link rel="stylesheet" href="css/neoreader.css">
+</head>
+<body>
+
+  <!-- Background Animado -->
+  <div class="ambient-background" aria-hidden="true">
+    <div class="ambient-glow glow-1"></div>
+    <div class="ambient-glow glow-2"></div>
+  </div>
+
+  <!-- Navegação -->
+  <nav class="ds-nav">
+    <a href="index.html" class="ds-nav-logo">Neo<span>Reader</span></a>
+    <ul class="ds-nav-links">
+      <li><a href="index.html" >Hero</a></li>
+      <li><a href="foundations.html" class="active">Foundations</a></li>
+      <li><a href="components.html" >Components</a></li>
+    </ul>
+    <div class="ds-nav-actions">
+      <a href="#" class="btn-login">Entrar</a>
+    </div>
+  </nav>
+
+  <main class="ds-main">
+<section id="typography" class="ds-section">
+      <div class="ds-section-inner">
+      <div class="ds-section-header">
+        <span class="ds-section-tag">Etapa 3 · Tipografia</span>
+        <h2 class="ds-section-title">Escala Tipográfica</h2>
+        <p class="ds-section-desc">Fonte principal <strong>Inter</strong> com escala fluida via <code>clamp()</code>. Todos os tamanhos são relativos ao viewport e escalam suavemente entre mobile e desktop.</p>
+      </div>
+
+      <div class="type-scale">
+        <div class="type-row">
+          <div class="type-meta">
+            <span class="type-label display">Display</span>
+            <span class="type-specs">clamp(3–5rem) · W900</span>
+          </div>
+          <span class="type-sample-display">NeoReader</span>
+        </div>
+        <div class="type-row">
+          <div class="type-meta">
+            <span class="type-label display">Heading 1</span>
+            <span class="type-specs">clamp(2.25–3.5rem) · W800</span>
+          </div>
+          <span class="type-sample-h1">Milhares de livros, uma experiência imersiva.</span>
+        </div>
+        <div class="type-row">
+          <div class="type-meta">
+            <span class="type-label display">Heading 2</span>
+            <span class="type-specs">clamp(1.75–2.5rem) · W700</span>
+          </div>
+          <span class="type-sample-h2">Explore o catálogo completo</span>
+        </div>
+        <div class="type-row">
+          <div class="type-meta">
+            <span class="type-label display">Heading 3</span>
+            <span class="type-specs">clamp(1.25–1.75rem) · W600</span>
+          </div>
+          <span class="type-sample-h3">Ficção Científica em Alta</span>
+        </div>
+        <div class="type-row">
+          <div class="type-meta">
+            <span class="type-label display">Heading 4</span>
+            <span class="type-specs">1.25rem · W600</span>
+          </div>
+          <span class="type-sample-h4">Continuar lendo: Duna</span>
+        </div>
+        <div class="type-row">
+          <div class="type-meta">
+            <span class="type-label body">Body Large</span>
+            <span class="type-specs">1.125rem · W400</span>
+          </div>
+          <span class="type-sample-body-lg">Explore romances, fantasia, negócios, suspense e muito mais em uma plataforma pensada para quem quer descobrir grandes histórias.</span>
+        </div>
+        <div class="type-row">
+          <div class="type-meta">
+            <span class="type-label body">Body</span>
+            <span class="type-specs">1rem · W400</span>
+          </div>
+          <span class="type-sample-body">O NeoReader é a experiência de leitura que você sempre quis. Descubra, salve e leia sem atrito.</span>
+        </div>
+        <div class="type-row">
+          <div class="type-meta">
+            <span class="type-label body">Small</span>
+            <span class="type-specs">0.875rem · W400</span>
+          </div>
+          <span class="type-sample-small">Leitura ilimitada a partir de R$ 19,90. Cancele quando quiser.</span>
+        </div>
+        <div class="type-row">
+          <div class="type-meta">
+            <span class="type-label body">Caption</span>
+            <span class="type-specs">0.75rem · W500 · UC</span>
+          </div>
+          <span class="type-sample-caption">Categoria · Suspense · 2024</span>
+        </div>
+        <div class="type-row">
+          <div class="type-meta">
+            <span class="type-label display">Heading 5</span>
+            <span class="type-specs">1rem · W600</span>
+          </div>
+          <span class="type-sample-h5">Recomendações baseadas em Duna</span>
+        </div>
+        <div class="type-row">
+          <div class="type-meta">
+            <span class="type-label display">Heading 6</span>
+            <span class="type-specs">0.875rem · W700</span>
+          </div>
+          <span class="type-sample-h6">Livros Similares</span>
+        </div>
+        <div class="type-row">
+          <div class="type-meta">
+            <span class="type-label body">Overline</span>
+            <span class="type-specs">0.6875rem · W700</span>
+          </div>
+          <span class="type-sample-overline">Destaque do mês</span>
+        </div>
+        <div class="type-row">
+          <div class="type-meta">
+            <span class="type-label body">Helper Text</span>
+            <span class="type-specs">0.75rem · W400</span>
+          </div>
+          <span class="type-sample-helper">O campo de senha precisa ter no mínimo 8 caracteres.</span>
+        </div>
+      </div>
+      </div>
+      </div>
+    </section>
+
+<section id="colors" class="ds-section"><div class="ds-section-inner">
+<!-- Colors -->
+<div class="color-group">
+        <p class="color-group-title">Escala Roxa (Purple Scale)</p>
+        <div class="color-grid">
+          <div class="color-swatch"><div class="swatch-chip" style="background:#7b2cbf"></div><div class="swatch-info"><span class="swatch-name">Purple Primary</span><span class="swatch-hex">#7b2cbf</span></div></div>
+          <div class="color-swatch"><div class="swatch-chip" style="background:#9d4edd"></div><div class="swatch-info"><span class="swatch-name">Purple Light</span><span class="swatch-hex">#9d4edd</span></div></div>
+          <div class="color-swatch"><div class="swatch-chip" style="background:#3c096c"></div><div class="swatch-info"><span class="swatch-name">Purple Dark</span><span class="swatch-hex">#3c096c</span></div></div>
+          <div class="color-swatch"><div class="swatch-chip" style="background:#240046"></div><div class="swatch-info"><span class="swatch-name">Purple 950</span><span class="swatch-hex">#240046</span></div></div>
+          <div class="color-swatch"><div class="swatch-chip" style="background:#10002b"></div><div class="swatch-info"><span class="swatch-name">Purple 900</span><span class="swatch-hex">#10002b</span></div></div>
+          <div class="color-swatch"><div class="swatch-chip" style="background:rgba(123,44,191,0.4); border: 1px solid rgba(255,255,255,0.1)"></div><div class="swatch-info"><span class="swatch-name">Purple Glow</span><span class="swatch-hex">rgba(123,44,191,.4)</span></div></div>
+        </div>
+      </div>
+
+      <!-- Backgrounds -->
+      <div class="color-group">
+        <p class="color-group-title">Fundos (Backgrounds)</p>
+        <div class="color-grid">
+          <div class="color-swatch"><div class="swatch-chip" style="background:#07030c; border-bottom: 1px solid rgba(255,255,255,0.1)"></div><div class="swatch-info"><span class="swatch-name">BG Base</span><span class="swatch-hex">#07030c</span></div></div>
+          <div class="color-swatch"><div class="swatch-chip" style="background:#12091a"></div><div class="swatch-info"><span class="swatch-name">BG Surface</span><span class="swatch-hex">#12091a</span></div></div>
+          <div class="color-swatch"><div class="swatch-chip" style="background:#1e0e2d"></div><div class="swatch-info"><span class="swatch-name">BG Surface 2</span><span class="swatch-hex">#1e0e2d</span></div></div>
+          <div class="color-swatch"><div class="swatch-chip" style="background:rgba(15,7,24,0.65); backdrop-filter:blur(8px)"></div><div class="swatch-info"><span class="swatch-name">Glass BG</span><span class="swatch-hex">rgba(15,7,24,.65)</span></div></div>
+        </div>
+      </div>
+
+      <!-- Texto -->
+      <div class="color-group">
+        <p class="color-group-title">Texto (Text)</p>
+        <div class="color-grid">
+          <div class="color-swatch"><div class="swatch-chip" style="background:rgba(255,255,255,1)"></div><div class="swatch-info"><span class="swatch-name">Text Primary</span><span class="swatch-hex">rgba(255,255,255,1)</span></div></div>
+          <div class="color-swatch"><div class="swatch-chip" style="background:rgba(255,255,255,0.7)"></div><div class="swatch-info"><span class="swatch-name">Text Secondary</span><span class="swatch-hex">rgba(255,255,255,.7)</span></div></div>
+          <div class="color-swatch"><div class="swatch-chip" style="background:rgba(255,255,255,0.4)"></div><div class="swatch-info"><span class="swatch-name">Text Muted</span><span class="swatch-hex">rgba(255,255,255,.4)</span></div></div>
+        </div>
+      </div>
+
+      <!-- Semânticas -->
+      <div class="color-group">
+        <p class="color-group-title">Cores Semânticas</p>
+        <div class="color-grid">
+          <div class="color-swatch"><div class="swatch-chip" style="background:#00e676"></div><div class="swatch-info"><span class="swatch-name">Success</span><span class="swatch-hex">#00e676</span></div></div>
+          <div class="color-swatch"><div class="swatch-chip" style="background:#ffc400"></div><div class="swatch-info"><span class="swatch-name">Warning</span><span class="swatch-hex">#ffc400</span></div></div>
+          <div class="color-swatch"><div class="swatch-chip" style="background:#ff3366"></div><div class="swatch-info"><span class="swatch-name">Error</span><span class="swatch-hex">#ff3366</span></div></div>
+        </div>
+      </div>
+      </div>
+      </div>
+    </section>
+
+    
+</section>
+
+<section id="layout" class="ds-section">
+      <div class="ds-section-inner">
+      <div class="ds-section-header">
+        <span class="ds-section-tag">Layout</span>
+        <h2 class="ds-section-title">Sistema de Layout</h2>
+        <p class="ds-section-desc">Grid de 12 colunas, escala de espaçamento de 8px e breakpoints responsivos que cobrem de mobile a ultrawide. Todos os padrões de página derivam desses tokens.</p>
+      </div>
+
+      <!-- GRID -->
+      <div class="comp-block">
+        <p class="comp-label">Grid System — 12 Colunas com gap de 24px</p>
+        <div class="grid-demo-label">12 colunas</div>
+        <div class="grid-demo-row" style="grid-template-columns: repeat(12,1fr);">
+          <div class="grid-col">1</div><div class="grid-col">2</div><div class="grid-col">3</div>
+          <div class="grid-col">4</div><div class="grid-col">5</div><div class="grid-col">6</div>
+          <div class="grid-col">7</div><div class="grid-col">8</div><div class="grid-col">9</div>
+          <div class="grid-col">10</div><div class="grid-col">11</div><div class="grid-col">12</div>
+        </div>
+        <div class="grid-demo-label">Padrão: 8+4 (Conteúdo + Sidebar)</div>
+        <div class="grid-demo-row" style="grid-template-columns: repeat(12,1fr);">
+          <div class="grid-col" style="grid-column:span 8; background:rgba(123,44,191,0.28);">span 8</div>
+          <div class="grid-col" style="grid-column:span 4;">span 4</div>
+        </div>
+        <div class="grid-demo-label">Padrão: 4+4+4 (Trís)</div>
+        <div class="grid-demo-row" style="grid-template-columns: repeat(12,1fr);">
+          <div class="grid-col" style="grid-column:span 4;">span 4</div>
+          <div class="grid-col" style="grid-column:span 4;">span 4</div>
+          <div class="grid-col" style="grid-column:span 4;">span 4</div>
+        </div>
+        <div class="grid-demo-label">Padrão: 6+6 (Split)</div>
+        <div class="grid-demo-row" style="grid-template-columns: repeat(12,1fr);">
+          <div class="grid-col" style="grid-column:span 6;">span 6</div>
+          <div class="grid-col" style="grid-column:span 6;">span 6</div>
+        </div>
+        <div class="grid-demo-label">Padrão: 2+8+2 (Centralizado)</div>
+        <div class="grid-demo-row" style="grid-template-columns: repeat(12,1fr);">
+          <div class="grid-col" style="grid-column:span 2; opacity:0.3;">offset</div>
+          <div class="grid-col" style="grid-column:span 8; background:rgba(123,44,191,0.28);">span 8 — conteúdo</div>
+          <div class="grid-col" style="grid-column:span 2; opacity:0.3;">offset</div>
+        </div>
+      </div>
+
+      <!-- SPACING SCALE -->
+      <div class="comp-block">
+        <p class="comp-label">Escala de Espaçamento — Base 8px</p>
+        <div class="spacing-demo-row">
+          <div class="spacing-block-wrap"><div class="spacing-block" style="height:4px;"></div><span class="spacing-label">2px</span><span class="spacing-val">--s-0.5</span></div>
+          <div class="spacing-block-wrap"><div class="spacing-block" style="height:8px;"></div><span class="spacing-label">4px</span><span class="spacing-val">--s-1</span></div>
+          <div class="spacing-block-wrap"><div class="spacing-block" style="height:16px;"></div><span class="spacing-label">8px</span><span class="spacing-val">--s-2</span></div>
+          <div class="spacing-block-wrap"><div class="spacing-block" style="height:24px;"></div><span class="spacing-label">12px</span><span class="spacing-val">--s-3</span></div>
+          <div class="spacing-block-wrap"><div class="spacing-block" style="height:32px;"></div><span class="spacing-label">16px</span><span class="spacing-val">--s-4</span></div>
+          <div class="spacing-block-wrap"><div class="spacing-block" style="height:48px;"></div><span class="spacing-label">24px</span><span class="spacing-val">--s-6</span></div>
+          <div class="spacing-block-wrap"><div class="spacing-block" style="height:64px;"></div><span class="spacing-label">32px</span><span class="spacing-val">--s-8</span></div>
+          <div class="spacing-block-wrap"><div class="spacing-block" style="height:80px;"></div><span class="spacing-label">40px</span><span class="spacing-val">--s-10</span></div>
+          <div class="spacing-block-wrap"><div class="spacing-block" style="height:96px;"></div><span class="spacing-label">48px</span><span class="spacing-val">--s-12</span></div>
+          <div class="spacing-block-wrap"><div class="spacing-block" style="height:128px;"></div><span class="spacing-label">64px</span><span class="spacing-val">--s-16</span></div>
+          <div class="spacing-block-wrap"><div class="spacing-block" style="height:160px;"></div><span class="spacing-label">80px</span><span class="spacing-val">--s-20</span></div>
+          <div class="spacing-block-wrap"><div class="spacing-block" style="height:192px;"></div><span class="spacing-label">96px</span><span class="spacing-val">--s-24</span></div>
+        </div>
+      </div>
+
+      <!-- BREAKPOINTS -->
+      <div class="comp-block">
+        <p class="comp-label">Breakpoints</p>
+        <div style="overflow-x:auto;">
+          <table class="bp-table">
+            <thead>
+              <tr>
+                <th>Nome</th>
+                <th>Range</th>
+                <th>Min-width</th>
+                <th>Visual</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong style="color:white;">xs</strong></td>
+                <td>0–599px</td>
+                <td><code>—</code></td>
+                <td><span class="bp-bar" style="width:2rem;"></span></td>
+              </tr>
+              <tr>
+                <td><strong style="color:white;">sm</strong></td>
+                <td>600–959px</td>
+                <td><code>600px</code></td>
+                <td><span class="bp-bar" style="width:4rem;"></span></td>
+              </tr>
+              <tr>
+                <td><strong style="color:white;">md</strong></td>
+                <td>960–1279px</td>
+                <td><code>960px</code></td>
+                <td><span class="bp-bar" style="width:6rem;"></span></td>
+              </tr>
+              <tr>
+                <td><strong style="color:white;">lg</strong></td>
+                <td>1280–1599px</td>
+                <td><code>1280px</code></td>
+                <td><span class="bp-bar" style="width:8rem;"></span></td>
+              </tr>
+              <tr>
+                <td><strong style="color:white;">xl</strong></td>
+                <td>1600–1919px</td>
+                <td><code>1600px</code></td>
+                <td><span class="bp-bar" style="width:10rem;"></span></td>
+              </tr>
+              <tr>
+                <td><strong style="color:white;">2xl</strong></td>
+                <td>1920px+</td>
+                <td><code>1920px</code></td>
+                <td><span class="bp-bar" style="width:12rem;"></span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- LAYOUT PATTERNS -->
+      <div class="comp-block">
+        <p class="comp-label">Padrões de Layout</p>
+
+        <!-- Sidebar + Content -->
+        <div class="layout-demo">
+          <div class="layout-demo-bar">Sidebar + Conteúdo (200px + 1fr)</div>
+          <div class="layout-demo-body">
+            <div class="lp-sidebar-content">
+              <div class="lp-sidebar">Sidebar Nav</div>
+              <div class="lp-main-area">
+                <div class="lp-content-block">Conteúdo principal</div>
+                <div class="lp-content-block">Carrossel de livros</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Feature 2-col -->
+        <div class="layout-demo">
+          <div class="layout-demo-bar">Feature 2 Colunas (1fr + 1fr)</div>
+          <div class="layout-demo-body">
+            <div class="lp-feature">
+              <div class="lp-feature-text">
+                <div class="lp-ph-title"></div>
+                <div class="lp-ph-sub"></div>
+                <div style="height:8px;"></div>
+                <div class="lp-ph-btn"></div>
+              </div>
+              <div class="lp-feature-visual">Capa / Visual</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer 4-col -->
+        <div class="layout-demo">
+          <div class="layout-demo-bar">Footer 4 Colunas (repeat 4, 1fr)</div>
+          <div class="layout-demo-body">
+            <div class="lp-footer">
+              <div class="lp-footer-col">
+                <div class="lp-footer-col-title"></div>
+                <div class="lp-footer-col-link"></div>
+                <div class="lp-footer-col-link"></div>
+                <div class="lp-footer-col-link"></div>
+              </div>
+              <div class="lp-footer-col">
+                <div class="lp-footer-col-title"></div>
+                <div class="lp-footer-col-link"></div>
+                <div class="lp-footer-col-link"></div>
+                <div class="lp-footer-col-link"></div>
+              </div>
+              <div class="lp-footer-col">
+                <div class="lp-footer-col-title"></div>
+                <div class="lp-footer-col-link"></div>
+                <div class="lp-footer-col-link"></div>
+                <div class="lp-footer-col-link"></div>
+              </div>
+              <div class="lp-footer-col">
+                <div class="lp-footer-col-title"></div>
+                <div class="lp-footer-col-link"></div>
+                <div class="lp-footer-col-link"></div>
+                <div class="lp-footer-col-link"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+      </div>
+    </section>
+
+<section id="icons-motion" class="ds-section">
+      <div class="ds-section-inner">
+      <div class="ds-section-header">
+        <div class="ds-section-tag"><span>Etapa 5 · Marca & Motion</span></div>
+        <h2 class="ds-section-title">Logotipo, Ícones e Animações</h2>
+        <p class="ds-section-desc">Identidade visual da marca, iconografia consistente e os tokens de animação que dão vida e fluidez cinematográfica à interface.</p>
+      </div>
+
+      <!-- LOGOS -->
+      <div class="comp-block">
+        <p class="comp-label">Logotipos da Marca (Assets)</p>
+        <div class="logo-grid">
+          <div class="logo-card dark-bg">
+            <img src="logo/logo.svg" alt="NeoReader Logo SVG" class="logo-img">
+            <span class="logo-label">logo.svg</span>
+          </div>
+          <div class="logo-card dark-bg">
+            <img src="logo/logo.png" alt="NeoReader Logo PNG" class="logo-img">
+            <span class="logo-label">logo.png</span>
+          </div>
+          <div class="logo-card dark-bg">
+            <img src="logo/pacote_logos/neo_reader_app_icon.png" alt="App Icon" class="logo-img" style="border-radius:16px;">
+            <span class="logo-label">App Icon</span>
+          </div>
+          <div class="logo-card light-bg">
+            <img src="logo/pacote_logos/neo_reader_icon_reduced_light.svg" alt="Icon Reduced Light SVG" class="logo-img">
+            <span class="logo-label">Icon Reduced Light (SVG)</span>
+          </div>
+          <div class="logo-card light-bg">
+            <img src="logo/pacote_logos/neo_reader_icon_reduced_light.png" alt="Icon Reduced Light PNG" class="logo-img">
+            <span class="logo-label">Icon Reduced Light (PNG)</span>
+          </div>
+          <div class="logo-card dark-bg">
+            <img src="logo/pacote_logos/neo_reader_icon_reduced_transparent.svg" alt="Icon Transparent SVG" class="logo-img">
+            <span class="logo-label">Icon Transparent (SVG)</span>
+          </div>
+          <div class="logo-card dark-bg">
+            <img src="logo/pacote_logos/neo_reader_icon_reduced_transparent.png" alt="Icon Transparent PNG" class="logo-img">
+            <span class="logo-label">Icon Transparent (PNG)</span>
+          </div>
+          <div class="logo-card dark-bg">
+            <img src="logo/pacote_logos/neo_reader_logo_system_preview.svg" alt="System Preview SVG" class="logo-img">
+            <span class="logo-label">System Preview (SVG)</span>
+          </div>
+          <div class="logo-card dark-bg">
+            <img src="logo/pacote_logos/neo_reader_logo_system_preview.png" alt="System Preview PNG" class="logo-img">
+            <span class="logo-label">System Preview (PNG)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ICONS -->
+      <div class="comp-block">
+        <p class="comp-label">Iconografia Base</p>
+        <div class="icon-grid">
+          <div class="icon-card primary"><i data-lucide="home"></i><span class="icon-name">Home</span></div>
+          <div class="icon-card"><i data-lucide="search"></i><span class="icon-name">Search</span></div>
+          <div class="icon-card primary"><i data-lucide="book"></i><span class="icon-name">Book</span></div>
+          <div class="icon-card"><i data-lucide="bookmark"></i><span class="icon-name">Bookmark</span></div>
+          <div class="icon-card"><i data-lucide="history"></i><span class="icon-name">History</span></div>
+          <div class="icon-card primary"><i data-lucide="star"></i><span class="icon-name">Star</span></div>
+          <div class="icon-card primary"><i data-lucide="user"></i><span class="icon-name">User</span></div>
+          <div class="icon-card"><i data-lucide="settings"></i><span class="icon-name">Settings</span></div>
+        </div>
+      </div>
+
+      <!-- MOTION TOKENS (PRIME VIDEO STYLE) -->
+      <div class="comp-block">
+        <p class="comp-label">Motion & Animações (Interativo)</p>
+        <div class="motion-grid">
+          
+          <div class="pv-motion-card">
+            <span class="pv-motion-title">Card Hover Scale</span>
+            <div class="pv-demo-box" style="background: #0070f0; transition: transform 300ms cubic-bezier(0.4,0,0,1); cursor: pointer;" onmouseenter="this.style.transform='scale(1.25)'" onmouseleave="this.style.transform='scale(1)'"></div>
+            <div class="pv-motion-spec">transform: scale(1.25)<br>300ms cubic-bezier</div>
+          </div>
+
+          <div class="pv-motion-card" style="cursor: pointer;" onmouseenter="this.querySelector('.pv-demo-box').classList.add('anim-scale-in')" onmouseleave="this.querySelector('.pv-demo-box').classList.remove('anim-scale-in')">
+            <span class="pv-motion-title">Scale In</span>
+            <div class="pv-demo-box" style="background: var(--nr-purple-primary);"></div>
+            <div class="pv-motion-spec">@keyframes scale-in<br>200ms ease, fill: both</div>
+          </div>
+
+          <div class="pv-motion-card" style="cursor: pointer;" onmouseenter="this.querySelector('.pv-demo-box').classList.add('anim-slide-down')" onmouseleave="this.querySelector('.pv-demo-box').classList.remove('anim-slide-down')">
+            <span class="pv-motion-title">Slide Down</span>
+            <div class="pv-demo-box" style="background: #ffc400;"></div>
+            <div class="pv-motion-spec">@keyframes slide-down<br>translateY(-100%) → 0<br>700ms ease</div>
+          </div>
+
+          <div class="pv-motion-card" style="cursor: pointer;" onmouseenter="this.querySelector('.pv-demo-box').style.opacity='1'" onmouseleave="this.querySelector('.pv-demo-box').style.opacity='0.5'">
+            <span class="pv-motion-title">Opacity Hover</span>
+            <div class="pv-demo-box" style="background: #a0aab2; opacity: 0.5; transition: opacity 150ms ease-in;"></div>
+            <div class="pv-motion-spec">opacity: 0.5 → 1<br>150ms ease-in</div>
+          </div>
+
+          <div class="pv-motion-card">
+            <span class="pv-motion-title">Spinner</span>
+            <div class="pv-demo-box-circle anim-spin" style="background: transparent; border: 4px solid rgba(0,230,118,0.2); border-top-color: #00e676;"></div>
+            <div class="pv-motion-spec">@keyframes spin<br>rotate(0 → 360deg)<br>1s linear infinite</div>
+          </div>
+
+          <div class="pv-motion-card">
+            <span class="pv-motion-title">Ping / Pulse</span>
+            <div style="position: relative; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">
+              <div class="pv-demo-box-circle" style="background: #ff3366; position: absolute;"></div>
+              <div class="pv-demo-box-circle anim-ping" style="background: #ff3366; position: absolute; opacity: 0.6;"></div>
+            </div>
+            <div class="pv-motion-spec">@keyframes ping<br>scale(1 → 2)<br>1.5s cubic-bezier</div>
+          </div>
+
+          <div class="pv-motion-card">
+            <span class="pv-motion-title">Card Drop Shadow</span>
+            <div class="pv-demo-box" style="background: var(--nr-bg-surface-2); border: 1px solid rgba(255,255,255,0.1); width: 80px; transition: filter 300ms; cursor: pointer;" onmouseenter="this.style.filter='drop-shadow(0 10px 20px rgba(123,44,191,0.6))'" onmouseleave="this.style.filter='none'"></div>
+            <div class="pv-motion-spec">filter: drop-shadow<br>300ms cubic-bezier</div>
+          </div>
+
+        </div>
+        
+        <p class="comp-label" style="margin-top: 3rem;">Timing Token Reference</p>
+        <div style="overflow-x:auto;">
+          <table class="bp-table">
+            <thead>
+              <tr><th>Token</th><th>Duration</th><th>Easing</th><th>Uso Recomendado</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong style="color:white;">Fast</strong></td><td><code>80ms</code></td><td>cubic-bezier(0.4,0,0,1)</td><td>Pointer-event, micro interações rápidas</td></tr>
+              <tr><td><strong style="color:white;">Quick</strong></td><td><code>150ms</code></td><td>ease-in</td><td>Transições de opacidade, hover de botões</td></tr>
+              <tr><td><strong style="color:white;">Default</strong></td><td><code>200ms</code></td><td>cubic-bezier(0.4,0,0,1)</td><td>Scale-in, scroll de carrossel, fades gerais</td></tr>
+              <tr><td><strong style="color:white;">Standard</strong></td><td><code>300ms</code></td><td>cubic-bezier(0.4,0,0,1)</td><td>Scale no hover de cards, expansão de menus</td></tr>
+              <tr><td><strong style="color:white;">Slow</strong></td><td><code>500ms</code></td><td>linear</td><td>Gradient fade, painéis revelando</td></tr>
+              <tr><td><strong style="color:white;">Entrance</strong></td><td><code>700ms</code></td><td>ease</td><td>Slide-down de entradas maiores e modais</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      
+      </div>
+    </section>
+  </main>
+
+
+  <!-- Main JS -->
+  <script src="js/neoreader.js"></script>
+</body>
+</html>
