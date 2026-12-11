@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MCP Design System — Download de sites</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 2.5rem;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 520px;
+        }
+        h1 {
+            margin: 0 0 0.5rem 0;
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #1a1a2e;
+        }
+        .subtitle {
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 1.5rem;
+        }
+        .input-group {
+            margin-bottom: 1rem;
+        }
+        .options-row {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 0.45rem;
+        }
+        input[type="url"] {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        input[type="url"]:focus {
+            border-color: #4a6cf7;
+            box-shadow: 0 0 0 3px rgba(74, 108, 247, 0.1);
+        }
+        input[type="url"]:disabled {
+            background: #f5f5f5;
+            color: #999;
+        }
+        select {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            background: white;
+        }
+        select:focus {
+            border-color: #4a6cf7;
+            box-shadow: 0 0 0 3px rgba(74, 108, 247, 0.1);
+        }
+        select:disabled {
+            background: #f5f5f5;
+            color: #999;
+        }
+        button {
+            background: linear-gradient(135deg, #4a6cf7 0%, #6366f1 100%);
+            color: white;
+            border: none;
+            padding: 14px 24px;
+            font-size: 1rem;
+            border-radius: 10px;
+            cursor: pointer;
+            width: 100%;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        .spinner {
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .log-container {
+            margin-top: 1.5rem;
+            background: #1a1a2e;
+            border-radius: 10px;
+            padding: 1rem;
+            max-height: 200px;
+            overflow-y: auto;
+            display: none;
+        }
+        .log-container.active {
+            display: block;
+        }
+        .log-entry {
+            color: #a0a0a0;
+            font-family: 'SF Mono', 'Monaco', 'Consolas', monospace;
+            font-size: 0.8rem;
+            padding: 4px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            animation: fadeIn 0.3s ease;
+        }
+        .log-entry:last-child {
+            border-bottom: none;
+            color: #4ade80;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .success-message {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            padding: 1rem;
+            border-radius: 10px;
+            margin-top: 1rem;
+            text-align: center;
+            display: none;
+            animation: slideUp 0.3s ease;
+        }
+        .success-message.active {
+            display: block;
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .success-message a {
+            color: white;
+            font-weight: 600;
+            text-decoration: underline;
+        }
+        @media (max-width: 640px) {
+            .options-row {
+                grid-template-columns: 1fr;
+                gap: 0;
+            }
+        }
+        .options-row{align-items:end}
+        #reasonList{overflow-wrap:anywhere}
+        fieldset{border:1px solid #cbd5e1;border-radius:10px;margin:0 0 1rem;padding:1rem}
+        legend{font-weight:600;color:#334155;padding:0 .4rem}
+        input[type="number"]{width:100%;padding:12px;border:2px solid #d1d5db;border-radius:10px;font:inherit;color:#1a1a2e}
+        :focus-visible{outline:3px solid #274bd3;outline-offset:3px}
+        .hint{color:#475569;font-size:.85rem;line-height:1.5}
+        .check-label{display:flex;align-items:center;gap:.5rem;line-height:1.5}
+        input[type="checkbox"]{width:20px;height:20px;accent-color:#3854c7}
+        #formError{color:#9f1239;line-height:1.5}
+        .success-message{background:#176044;text-align:left}
+        .success-message.partial{background:#704500}
+        .success-message.failed{background:#8a2035}
+        .success-message h2{font-size:1.15rem;margin:0 0 .75rem}
+        #savedPath{overflow-wrap:anywhere}
+        #reasonList,#artifactList{padding-left:1.25rem;line-height:1.6}
+        #reportLink{margin-left:.75rem}
+        details{margin-top:1rem}summary{cursor:pointer;font-weight:600}
+        @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌐 MCP Design System</h1>
+        <p class="subtitle">Salve referências visuais, estados e estilos na pasta sites deste projeto</p>
+        
+        <form id="captureForm" onsubmit="event.preventDefault();startDownload()">
+        <div class="input-group">
+            <label for="urlInput">URL da página</label>
+            <input type="url" id="urlInput" placeholder="https://exemplo.com" required>
+        </div>
+
+        <div class="options-row">
+            <div class="input-group">
+                <label for="captureMode">Modo de captura</label>
+                <select id="captureMode" onchange="toggleDeviceSelect()">
+                    <option value="desktop" selected>Desktop</option>
+                    <option value="mobile">Mobile (emulação)</option>
+                    <option value="both">Desktop e mobile</option>
+                </select>
+            </div>
+            <div class="input-group" id="deviceGroup" style="display: none;">
+                <label for="deviceSelect">Dispositivo mobile</label>
+                <select id="deviceSelect">
+                    <option value="iPhone 13" selected>iPhone 13</option>
+                    <option value="iPhone 14">iPhone 14</option>
+                    <option value="Pixel 7">Pixel 7</option>
+                </select>
+            </div>
+        </div>
+        
+        <div class="input-group">
+            <label class="check-label"><input type="checkbox" id="includeInternal"> Incluir páginas internas da mesma origem</label>
+            <p class="hint">Desmarcado: somente a página informada. Os modos compartilham páginas e tempo.</p>
+        </div>
+        <fieldset>
+            <legend>Limites da captura</legend>
+            <div class="options-row">
+                <div class="input-group"><label for="maxPages">Páginas no total</label><input id="maxPages" type="number" min="1" step="1" value="5" required></div>
+                <div class="input-group"><label for="maxDepth">Profundidade dos links</label><input id="maxDepth" type="number" min="0" step="1" value="1" required></div>
+                <div class="input-group"><label for="timeoutSeconds">Tempo total (segundos)</label><input id="timeoutSeconds" type="number" min="0.1" step="0.1" value="600" required></div>
+                <div class="input-group"><label for="maxStates">Estados extras por página e modo</label><input id="maxStates" type="number" min="0" step="1" value="20" required></div>
+            </div>
+        </fieldset>
+        <fieldset>
+            <legend>Animações e evidências</legend>
+            <div class="input-group">
+                <label for="motionMode">Preservação de movimento</label>
+                <select id="motionMode"><option value="auto" selected>Automática — reprodução compatível e evidências</option><option value="off">Desativada — somente os estados visuais</option></select>
+                <p class="hint">Observar o movimento pode aumentar o tempo e o tamanho da captura. Efeitos não reproduzíveis ficam identificados como referência visual.</p>
+            </div>
+            <details><summary>Limites de movimento por página e modo</summary>
+                <div class="options-row">
+                    <div class="input-group"><label for="motionSeconds">Janela de observação (segundos)</label><input id="motionSeconds" type="number" min="0.1" max="30" step="0.1" value="3" required></div>
+                    <div class="input-group"><label for="motionFrames">Imagens na sequência</label><input id="motionFrames" type="number" min="2" max="60" step="1" value="6" required></div>
+                    <div class="input-group"><label for="motionMegabytes">Limite de imagens (MiB)</label><input id="motionMegabytes" type="number" min="1" max="256" step="1" value="16" required></div>
+                </div>
+                <p class="hint">O tempo restante da captura também limita esta observação.</p>
+            </details>
+        </fieldset>
+        <p id="formError" role="alert" tabindex="-1"></p>
+
+        <button id="downloadBtn" type="submit">
+            <span id="btnText">Baixar para sites</span>
+            <div class="spinner" id="spinner" style="display: none;"></div>
+        </button>
+        
+        </form>
+        <p class="hint"><a href="/" target="_blank" rel="noopener" id="newCaptureLink">Abrir outra extração em uma nova aba</a>. Até duas extrações executam ao mesmo tempo; as seguintes aguardam uma vaga.</p>
+        <p id="captureProgress" class="hint" role="status" hidden></p>
+        <div class="log-container" id="logContainer" role="log" aria-label="Andamento da captura"></div>
+        
+        <div class="success-message" id="successMessage" role="status" tabindex="-1">
+            <h2 id="resultTitle"></h2><strong id="savedPath"></strong>
+            <p id="resultNote"></p><a href="#" id="downloadLink">Exportar ZIP</a><a href="#" id="reportLink" target="_blank" rel="noopener">Consultar relatório</a>
+            <ul id="reasonList"></ul><details><summary>Documentos, screenshots e estilos</summary><ul id="artifactList"></ul></details>
+            <button id="generateAfterDownloadBtn" type="button" hidden>Gerar design system desta captura</button>
+        </div>
+        <section aria-labelledby="operationsHeading" style="margin-top:2rem">
+            <h2 id="operationsHeading">Reutilizar uma captura</h2>
+            <p class="hint">O reprocessamento usa arquivos locais. A complementação visita novamente apenas as páginas e os modos das lacunas selecionadas. Cada operação salva uma nova captura.</p>
+            <label for="operationSource">Captura salva</label><select id="operationSource"><option value="">Selecione uma captura</option></select>
+            <button type="button" id="operationRefresh">Atualizar capturas</button>
+            <p id="operationScope" class="hint"></p>
+            <label for="operationTimeout">Limite da operação (segundos)</label><input id="operationTimeout" type="number" min="1" step="1" value="600">
+            <label for="operationKind">Etapa local</label><select id="operationKind"><option value="analyze">Analisar estilos e evidências</option><option value="transform">Recriar cópias offline</option><option value="validate">Validar referências locais</option></select>
+            <button type="button" id="operationReprocess" disabled>Reprocessar localmente</button>
+            <fieldset id="operationGaps"><legend>Lacunas para nova observação</legend><p>Selecione uma captura para consultar as lacunas disponíveis.</p></fieldset>
+            <label for="operationStates">Estados extras por página e modo na complementação</label><input id="operationStates" type="number" min="0" max="100" step="1" value="20">
+            <button type="button" id="operationComplement" disabled>Iniciar nova observação das lacunas selecionadas</button>
+            <p id="operationError" role="alert" tabindex="-1"></p>
+        </section>
+        {% include "design_system_panel.html" %}
+    </div>
+
+    <script>
+        let currentSessionId=null,eventSource=null,pollTimer=null;
+        const $=id=>document.getElementById(id);
+        async function startDownload(){
+            if(!$('captureForm').reportValidity())return;
+            const options={url:$('urlInput').value.trim(),mode:$('captureMode').value,device_name:$('captureMode').value==='desktop'?null:$('deviceSelect').value,
+                include_internal:$('includeInternal').checked,max_pages:Number($('maxPages').value),max_depth:Number($('maxDepth').value),
+                timeout_seconds:Number($('timeoutSeconds').value),max_states:Number($('maxStates').value),
+                motion_mode:$('motionMode').value,motion_seconds:Number($('motionSeconds').value),
+                max_motion_frames:Number($('motionFrames').value),max_motion_bytes:Number($('motionMegabytes').value)*1024*1024};
+            clearTimeout(pollTimer);pollTimer=null;
+            setLoading(true);$('logContainer').replaceChildren();hideSuccess();$('formError').textContent='';
+            $('captureProgress').hidden=false;$('captureProgress').textContent='Solicitando início da captura…';
+            try{
+                const response=await fetch('/start-download',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(options)});
+                const data=await response.json();
+                if(!response.ok)throw new Error(data.error||'Não foi possível iniciar.');
+                currentSessionId=data.session_id;connectSSE(currentSessionId);
+            }catch(error){$('formError').textContent=error.message;$('formError').focus();setLoading(false);}
+        }
+        function connectSSE(sessionId){
+            if(eventSource)eventSource.close();
+            eventSource=new EventSource('/stream/'+sessionId);
+            eventSource.onmessage=event=>addLog(event.data);
+            eventSource.onopen=()=>{clearTimeout(pollTimer);pollTimer=null;};
+            eventSource.addEventListener('progress',event=>showProgress(JSON.parse(event.data)));
+            eventSource.addEventListener('done',()=>{eventSource.close();finish(sessionId);});
+            eventSource.onerror=()=>{
+                $('captureProgress').textContent='Conexão dos logs interrompida; reconectando e consultando o andamento…';
+                clearTimeout(pollTimer);pollTimer=setTimeout(()=>finish(sessionId),1500);
+            };
+        }
+        function showProgress(result){
+            const duration=seconds=>{const value=Math.floor(seconds||0);return Math.floor(value/60)+'min '+String(value%60).padStart(2,'0')+'s';};
+            const stale=result.last_activity_seconds||0;
+            $('captureProgress').hidden=false;
+            if(result.job_phase==='queued'){
+                $('captureProgress').textContent='Aguardando uma vaga · Espera: '+duration(result.queue_wait_seconds)+
+                    ' · '+(result.concurrency?.running||0)+' de '+(result.concurrency?.capacity||2)+' extrações em execução. O tempo de captura ainda não começou.';
+                return;
+            }
+            $('captureProgress').textContent='Tempo decorrido: '+duration(result.elapsed_seconds)+
+                (result.execution_elapsed_seconds!==undefined?' · Em execução: '+duration(result.execution_elapsed_seconds):'')+
+                ' · Limite de captura: '+duration(result.options?.timeout_seconds)+' · '+(result.stage||'Aguardando etapa.')+
+                (result.status==='processing'&&stale>=30?' · Sem nova atividade informada há '+duration(stale)+'. A conexão responde; confira a última etapa.':'');
+        }
+        async function finish(sessionId){
+            clearTimeout(pollTimer);pollTimer=null;
+            try{
+                const response=await fetch('/status/'+sessionId);const result=await response.json();
+                if(!response.ok){
+                    if(response.status===404){
+                        eventSource?.close();setLoading(false);
+                        $('formError').textContent='Sessão indisponível. Se o servidor foi reiniciado, consulte a captura já salva em sites.';
+                        return;
+                    }
+                    throw new Error(result.error||'Servidor indisponível.');
+                }
+                showProgress(result);
+                if(result.status==='processing'){pollTimer=setTimeout(()=>finish(sessionId),1500);return;}
+                eventSource?.close();setLoading(false);
+                showSuccess(sessionId,result);
+                if(result.report_url){
+                    const report=await (await fetch(result.report_url)).json();
+                    const list=$('artifactList');list.replaceChildren();
+                    for(const [label,path] of [['Estilos observados','analysis/styles.json'],['Tokens inferidos','analysis/tokens.json']]){const li=document.createElement('li'),a=document.createElement('a');a.href='/captures/'+result.capture_id+'/artifacts/'+path;a.textContent=label;li.appendChild(a);list.appendChild(li);}
+                    for(const page of report.pages||[])for(const [mode,data] of Object.entries(page.modes)){
+                        if(!data.motion)continue;
+                        for(const [label,path] of [['Preview de movimento (abrir após extrair o ZIP)',data.motion.preview_path],['Manifesto de movimento',data.motion.manifest_path]]){
+                            const li=document.createElement('li'),a=document.createElement('a');a.href='/captures/'+result.capture_id+'/artifacts/'+path.split('/').map(encodeURIComponent).join('/');a.textContent=page.id+' · '+mode+' · '+label;li.appendChild(a);list.appendChild(li);
+                        }
+                    }
+                    for(const page of report.pages||[])for(const [mode,data] of Object.entries(page.modes))for(const state of data.states||[]){
+                        if(state.status!=='captured')continue;
+                        for(const [label,path] of [['HTML',state.documents[0]?.offline_path],['Screenshot',state.screenshot_path]]){
+                            if(!path)continue;const li=document.createElement('li'),a=document.createElement('a');
+                            a.href='/captures/'+result.capture_id+'/artifacts/'+path.split('/').map(encodeURIComponent).join('/');
+                            a.textContent=page.id+' · '+mode+' · '+state.id+' · '+label;li.appendChild(a);list.appendChild(li);
+                        }
+                    }
+                }
+            }catch(error){
+                $('captureProgress').textContent='Sem conexão para consultar o resultado; tentando novamente…';
+                pollTimer=setTimeout(()=>finish(sessionId),1500);
+            }
+        }
+        function showSuccess(sessionId,result){
+            const box=$('successMessage');box.classList.add('active');box.classList.toggle('partial',result.quality==='partial');box.classList.toggle('failed',result.status==='error');
+            $('savedPath').textContent=result.site_path||'';
+            $('resultTitle').textContent=result.status==='error'?'Captura não obtida':result.quality==='partial'?'Captura parcial salva':'Captura concluída';
+            $('resultNote').textContent='Aguardando sua avaliação. Consulte as evidências e limitações.';
+            const motion=result.motion_summary||{};
+            if(Object.keys(motion).length)$('resultNote').textContent+=' Movimento: '+(motion.reproduced||0)+' efeitos verificados offline, '+(motion.evidence_only||0)+' com evidência visual, '+((motion.replay_candidate||0)+(motion.unverified||0))+' sem replay verificado.';
+            $('downloadLink').hidden=result.status!=='complete';$('downloadLink').href='/captures/'+result.capture_id+'/archive';
+            $('reportLink').hidden=!result.report_url;$('reportLink').href=result.report_url||'#';
+            $('reasonList').replaceChildren();
+            for(const reason of result.reasons||[result.error].filter(Boolean)){const li=document.createElement('li');li.textContent=reason;$('reasonList').appendChild(li);}
+            if(result.status==='complete')window.designSystemFromCapture?.(result.capture_id);
+            if(result.status==='complete')window.captureOperations?.refresh(result.capture_id);
+            box.focus();
+        }
+        window.followCaptureOperation=data=>{currentSessionId=data.session_id;setLoading(true);hideSuccess();$('logContainer').replaceChildren();$('captureProgress').hidden=false;connectSSE(currentSessionId);};
+        window.beginCaptureOperation=()=>{setLoading(true);$('captureProgress').hidden=false;$('captureProgress').textContent='Solicitando operação sobre a captura salva…';};
+        window.failedCaptureOperation=()=>setLoading(false);
+        function hideSuccess(){$('successMessage').classList.remove('active');$('artifactList').replaceChildren();}
+        function setLoading(loading){
+            $('captureForm').querySelectorAll('input,select,button').forEach(el=>el.disabled=loading);
+            $('spinner').style.display=loading?'block':'none';$('btnText').textContent=loading?'Capturando…':'Baixar para sites';
+            $('captureForm').setAttribute('aria-busy',String(loading));
+            window.captureOperations?.setBusy(loading);
+            if(loading)$('logContainer').classList.add('active');
+        }
+        function toggleDeviceSelect(){$('deviceGroup').style.display=$('captureMode').value==='desktop'?'none':'block';}
+        function addLog(message){const entry=document.createElement('div');entry.className='log-entry';entry.textContent=message;$('logContainer').appendChild(entry);$('logContainer').scrollTop=$('logContainer').scrollHeight;}
+        toggleDeviceSelect();
+    </script>
+<script src="{{ url_for('static', filename='design-system.js') }}" defer></script>
+<script src="{{ url_for('static', filename='capture-operations.js') }}" defer></script>
+</body>
+</html>
