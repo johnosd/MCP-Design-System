@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "slug": "006-gestao-web-claude",
+  "runner": "python-unittest",
+  "case_count": 5,
+  "files": [
+    {
+      "path": "tests/test_web_management_contract.py",
+      "sha256": "75bf7b1b9dc155de03ff931777624121a1031072488e953f1fdc64d18fba309a",
+      "cases": 3
+    },
+    {
+      "path": "tests/test_claude_design_contract.py",
+      "sha256": "29113990f7c6586a6e920ddc156bded0cbf272eb6027e32ee64bb45dc5218e44",
+      "cases": 1
+    },
+    {
+      "path": "tests/test_parallel_capture_contract.py",
+      "sha256": "f6d6b2a27f0150f558aacedaf0d3443ceeda0ed4663a63ea062bda0cf484a8ec",
+      "cases": 1
+    },
+    {
+      "path": "tests/web_management_fixtures.py",
+      "sha256": "fdd0fcb75c924c29a64ff622e375a05c52d7efe6bd7d8dfaf3f3de27dc8f3a88",
+      "cases": 0
+    }
+  ]
+}

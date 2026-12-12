@@ -1,6 +1,6 @@
 # Constitution — MCP Design System
 
-Version: 1.1.0 | Ratified: 2026-12-06 | Last amended: 2026-12-08
+Version: 2.0.0 | Ratified: 2026-12-06 | Last amended: 2026-12-12
 
 ## Princípios Fundamentais
 
@@ -10,7 +10,7 @@ O desenvolvimento DEVE seguir o escopo e as decisões do usuário registrados na
 
 ### II. Preservação de dados e originais
 
-O sistema DEVE preservar capturas existentes, arquivos originais e trabalho local não relacionado. Transformações, análises e exportações DEVEM produzir artefatos separados dos originais ou uma cópia identificável. Repetir uma captura NÃO DEVE sobrescrever a anterior. Limpezas de arquivos temporários DEVEM ficar limitadas aos caminhos da própria execução e nunca alcançar acervos existentes.
+O sistema DEVE preservar capturas existentes, arquivos originais e trabalho local não relacionado. Transformações, análises e exportações DEVEM produzir artefatos separados dos originais ou uma cópia identificável. Capturas e design systems só PODEM ser apagados ou substituídos por ação explícita do usuário sobre o item, como excluir ou recapturar; numa substituição, o anterior DEVE permanecer intacto até o novo estar salvo e com conteúdo útil. Fora dessas ações, repetir uma captura NÃO DEVE sobrescrever a anterior. Limpezas de arquivos temporários DEVEM ficar limitadas aos caminhos da própria execução e nunca alcançar acervos existentes.
 
 ### III. Separação de responsabilidades
 
@@ -33,7 +33,7 @@ Todo ajuste na captura DEVE ser pensado para melhorar e evoluir a captura em ger
 - Ferramenta local de uso individual para manter referências de sites e design systems.
 - A stack atual é Python, Flask, Playwright/Chromium, arquivos em disco e interface web local, com Node/npm como atalhos e ferramentas auxiliares. Essa descrição não trava a stack: o usuário permite substituições quando houver justificativa explícita e avaliação de consequências.
 - Uso compartilhado ou hospedagem não é requisito do projeto nesta fase. Alterações fundamentais de arquitetura devem ter decisão registrada no mecanismo de ADR do projeto quando aplicável.
-- O acervo e as capturas persistem localmente. Capturas, originais e trabalho local existente devem ser preservados.
+- O acervo e as capturas persistem localmente. Capturas, originais e trabalho local existente devem ser preservados, salvo exclusão ou substituição pedida pelo usuário conforme o princípio II.
 - Os limites, modos, escopo de navegação e resultados parciais de cada feature seguem sua spec; não devem ser ampliados implicitamente por uma escolha técnica.
 - O usuário é responsável pelo aceite final. Testes em sites reais são evidência separada e não substituem nem equivalem a esse aceite.
 
@@ -62,5 +62,7 @@ Todo ajuste na captura DEVE ser pensado para melhorar e evoluir a captura em ger
 Emendas exigem decisão explícita registrada. MAJOR altera ou remove princípios; MINOR acrescenta regras; PATCH esclarece redação sem mudar obrigações.
 
 Emenda 1.1.0 (2026-12-08): princípio VI e item correspondente no checklist, por pedido explícito do usuário durante a correção da captura de sites com conteúdo revelado por rolagem.
+
+Emenda 2.0.0 (2026-12-12): princípio II e restrição de persistência passam a permitir apagar e substituir capturas e design systems por ação explícita do usuário, aprovada por ele durante o sdd-specify da feature `006-gestao-web-claude`.
 
 As decisões de bootstrap foram confirmadas pelo usuário em 2026-12-06 durante o sdd-plan da feature `001-website-downloader-captura-completa`. Esta constitution substitui apenas o template não preenchido como referência normativa do projeto; não altera a spec nem concede aceite da implementação.

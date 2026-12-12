@@ -122,6 +122,9 @@ def _enqueue(options,runner=None,metadata=None):
     worker.start()
     return dict(session_id=session_id,capture_id=capture_id,options=asdict(options),status_url='/status/'+session_id,events_url='/stream/'+session_id,**(metadata or {}))
 
+from .web_management import register_management
+register_management(app,lambda:PROJECT_ROOT,_enqueue)
+
 @app.route('/captures/<capture_id>/operations',methods=['GET','POST'])
 @app.route('/captures/<capture_id>/complement',methods=['POST'])
 def capture_operation(capture_id):

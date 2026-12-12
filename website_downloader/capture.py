@@ -32,6 +32,8 @@ class CaptureOptions:
     motion_seconds: float = 3
     max_motion_frames: int = 6
     max_motion_bytes: int = 16 * 1024 * 1024
+    # Feature 006 (planning stub): accepted and recorded; capture is still sequential.
+    parallelism: int = 1
 
     def __post_init__(self):
         if not isinstance(self.url, str) or not self.url.strip():
@@ -52,6 +54,8 @@ class CaptureOptions:
             raise ValueError("O dispositivo deve ser um nome em texto.")
         if type(self.include_internal) is not bool:
             raise ValueError("include_internal deve ser booleano.")
+        if type(self.parallelism) is not int or not 1 <= self.parallelism <= 6:
+            raise ValueError("parallelism deve ser inteiro entre 1 e 6.")
         for name, minimum in (("max_pages", 1), ("max_depth", 0), ("max_states", 0)):
             value = getattr(self, name)
             if type(value) is not int or value < minimum:

@@ -11,6 +11,7 @@ sistema sdd-*.
 | 003-captura-paralela-e-motion | Captura mais rápida, concorrência controlada e movimento offline | Implementada | [spec](../.sdd/specs/003-captura-paralela-e-motion/spec.md) | 29/29 (100%) |
 | 004-captura-componentes-estados-motion | Captura orientada a componentes, estados e movimento para design systems | Implementada | [spec](../.sdd/specs/004-captura-componentes-estados-motion/spec.md) | 66/66 (100%) |
 | 005-gerador-ds-limite-sem-llm | Gerador de design system no limite sem LLM, com camada opcional de LLM | Convergida | [spec](../.sdd/specs/005-gerador-ds-limite-sem-llm/spec.md) | 68/68 (100%) |
+| 006-gestao-web-claude | Gestão completa pela web, versão do design system pelo Claude e captura paralela | Planejada | [spec](../.sdd/specs/006-gestao-web-claude/spec.md) | 0/54 (0%) |
 
 ### 001-website-downloader-captura-completa — Captura completa e fiel de sites
 
