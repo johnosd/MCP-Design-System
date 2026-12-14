@@ -1,5 +1,4 @@
-import copy,json,tempfile,unittest
-from pathlib import Path
+import copy,unittest
 from website_downloader.component_validation import compare_region,compare_temporal
 
 class ComponentValidationTests(unittest.TestCase):
@@ -19,18 +18,3 @@ class ComponentValidationTests(unittest.TestCase):
         late=copy.deepcopy(row['samples']);late[0]['animation_time_ms']+=100
         self.assertNotEqual(compare_temporal(row,late)['status'],'passed')
         self.assertEqual(compare_temporal(row,row['samples'],trigger_verified=False)['status'],'partial')
-    def test_real_local_capture_has_regional_denominator_and_keeps_acceptance_pending(self):
-        from website_downloader.capture import CaptureOptions,capture_site
-        from website_downloader.browser_capture import BrowserCaptureAdapter
-        from website_downloader.validation import OfflineValidator
-        from component_capture_fixtures import ComponentFixture
-        from local_site import local_site
-        with local_site(ComponentFixture) as origin,tempfile.TemporaryDirectory() as tmp:
-            options=CaptureOptions(origin+'/components',max_states=0,motion_mode='off',timeout_seconds=45)
-            with BrowserCaptureAdapter(options) as adapter:result=capture_site(options,sites_dir=Path(tmp)/'sites',adapter=adapter,validator=OfflineValidator())
-            report=json.loads(result.report_path.read_text(encoding='utf-8'))
-            refs=[r for r in report.get('checkpoints',[]) if r.get('reference')];self.assertTrue(refs)
-            self.assertTrue(all((result.output_dir/r['screenshot_path']).is_file() for r in refs))
-            regions=[r for ctx in report['validation']['contexts'] for r in ctx.get('regions',[])]
-            self.assertTrue(regions);self.assertTrue(any(r.get('kind')=='component' for r in regions))
-            self.assertEqual(report['acceptance']['status'],'pending');self.assertIn('temporal',report['quality'])

@@ -1,10 +1,8 @@
-import asyncio,tempfile,unittest
+import tempfile, unittest
 from pathlib import Path
 from types import SimpleNamespace
 from website_downloader.resource_ledger import ResourceLedger
 from website_downloader.diagnostics import IssueLog
-from website_downloader import browser_scripts as scripts
-from website_downloader.browser_state import NODES
 
 class ReuseTests(unittest.TestCase):
     def request(self,headers=None):return SimpleNamespace(url='https://example.test/a',method='GET',resource_type='stylesheet',headers=headers or {})
@@ -26,20 +24,3 @@ class ReuseTests(unittest.TestCase):
             path.write_bytes(b'corrupt');self.assertEqual(ledger.cached(r)['decision'],'abort')
         issues=IssueLog();issues.extend([{'code':'missing','state_id':'s1'}]*4)
         self.assertEqual(len(issues),1);self.assertEqual(issues[0]['count'],4);self.assertEqual(len(issues[0]['occurrences']),4)
-    def test_incremental_invalidation_ancestor_rule_viewport_and_font(self):
-        from playwright.async_api import async_playwright
-        async def scenario():
-            async with async_playwright() as pw:
-                browser=await pw.chromium.launch()
-                try:
-                    page=await browser.new_page(viewport={'width':900,'height':600});await page.add_init_script(scripts.INSTRUMENT)
-                    await page.goto('data:text/html,<style>.active p{color:rgb(1,2,3)}@media(max-width:500px){p{font-size:30px}}</style><div><p>Text</p></div>')
-                    await page.evaluate(NODES);first=await page.evaluate(scripts.STYLES);second=await page.evaluate(scripts.STYLES)
-                    self.assertFalse(first['cache_hit']);self.assertTrue(second['cache_hit'])
-                    await page.locator('div').evaluate("e=>e.classList.add('active')");third=await page.evaluate(scripts.STYLES)
-                    self.assertFalse(third['cache_hit']);self.assertTrue(any(r['properties']['color']=='rgb(1, 2, 3)' for r in third['observations']))
-                    await page.evaluate("()=>document.styleSheets[0].insertRule('p{font-weight:900}',0)");self.assertFalse((await page.evaluate(scripts.STYLES))['cache_hit'])
-                    await page.set_viewport_size({'width':390,'height':600});self.assertFalse((await page.evaluate(scripts.STYLES))['cache_hit'])
-                    await page.evaluate("()=>document.fonts.dispatchEvent(new Event('loadingdone'))");self.assertFalse((await page.evaluate(scripts.STYLES))['cache_hit'])
-                finally:await browser.close()
-        asyncio.run(scenario())

@@ -1,8 +1,12 @@
 import json,tempfile,unittest
 from pathlib import Path
 from website_downloader.design_system.api import *
-from design_system_fixtures import make_modern,FixtureInspector,FixtureValidator,tree_hashes
+from design_system_fixtures import FixtureInspector,FixtureValidator,tree_hashes
+from capture_fixture_helpers import make_modern
+from generation_unit_helpers import isolate_catalog_measurements
 class GenerationTests(unittest.TestCase):
+    def setUp(self):
+        isolate_catalog_measurements(self)
     def run_generation(self,root,source,validator=None,**opts):
         return generate_design_system(GenerationOptions(source,**opts),output_root=root/"out",cache_dir=root/"cache",
                     inspector=FixtureInspector(),validator=validator or FixtureValidator())

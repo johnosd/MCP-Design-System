@@ -1,20 +1,8 @@
-<style>
-.ds-panel{border-top:1px solid #cbd5e1;margin-top:2rem;padding-top:1.75rem;color:#1e293b}
-.ds-panel #dsGenerate{background:#3854c7}
-.ds-panel h2{font-size:1.35rem;margin:0 0 .5rem}.ds-panel p{line-height:1.55;margin:.6rem 0}
-.ds-panel .ds-row{display:flex;gap:.75rem;align-items:end;flex-wrap:wrap}.ds-row>.input-group{flex:1;min-width:200px}
-.ds-panel .ds-secondary{background:#edf2fb;color:#233868;width:auto;border:1px solid #9aaac5;padding:.75rem 1rem;font-size:.9rem}
-.ds-panel [hidden]{display:none!important}.ds-destination{background:#f1f5f9;padding:.8rem;border-radius:6px;overflow-wrap:anywhere}
-.ds-panel .ds-error{color:#9f1239}.ds-panel .ds-result{padding:1rem;border-left:4px solid #176044;background:#f0f9f4;margin-top:1rem}
-.ds-panel .ds-result.partial{border-color:#855200;background:#fff8e9}.ds-panel .ds-result.failed{border-color:#9f1239;background:#fff1f2}
-.ds-panel ul{padding-left:1.3rem;line-height:1.6}.ds-panel a{color:#244aab;font-weight:600}.ds-panel .ds-links{display:flex;gap:1rem;flex-wrap:wrap}
-.ds-panel .log-container{display:block}.ds-panel .log-entry{animation:none}.ds-panel input[type=url]{width:100%}
-#generateAfterDownloadBtn{margin-top:1rem;background:white;color:#176044;font-size:1rem}
-@media(max-width:640px){.ds-row>.input-group{min-width:0;flex-basis:100%}.ds-panel .ds-secondary{width:100%}}
-</style>
+
 <section class="ds-panel" aria-labelledby="dsHeading">
-<h2 id="dsHeading">Design system da captura</h2>
-<p class="hint">Gere um catálogo visual, tokens CSS/JSON e exemplos HTML/CSS usando os arquivos salvos. A geração é local, sem LLM e sem acessar o site.</p>
+<div class="section-intro"><h2 id="dsHeading">Design systems</h2><p class="hint">Abra seus catálogos ou gere um a partir de um site salvo.</p></div>
+<details id="dsCreatePanel" class="create-panel"><summary>Gerar novo design system</summary>
+<p class="hint">Usa os arquivos salvos, sem acessar o site e sem IA.</p>
 <form id="dsForm">
 <div class="ds-row">
 <div class="input-group"><label for="dsSource">Captura salva</label><select id="dsSource" required aria-describedby="dsSourceNote"><option value="">Carregando capturas…</option></select></div>
@@ -22,34 +10,34 @@
 </div>
 <p id="dsSourceNote" class="hint"></p>
 <div class="input-group" id="dsIdentityGroup" hidden><label for="dsSiteUrl">URL de origem da captura antiga</label><input id="dsSiteUrl" type="url" placeholder="https://exemplo.com" aria-describedby="dsIdentityHint"><p id="dsIdentityHint" class="hint">Usada apenas para identificar o destino. O site não será acessado.</p></div>
-<p id="dsDestination" class="ds-destination" aria-live="polite">Selecione uma captura para consultar o destino.</p>
-<fieldset><legend>Limites da geração</legend>
-<div class="options-row">
-<div class="input-group"><label for="dsTimeout">Tempo total (segundos)</label><input id="dsTimeout" type="number" min="1" value="300" step="1" required></div>
-<div class="input-group"><label for="dsContexts">Contextos</label><input id="dsContexts" type="number" min="1" value="80" step="1" required></div>
-<div class="input-group"><label for="dsComponents">Componentes</label><input id="dsComponents" type="number" min="1" value="200" step="1" required></div>
-</div>
-<details><summary>Outros limites</summary><div class="options-row">
-<div class="input-group"><label for="dsTokens">Tokens</label><input id="dsTokens" type="number" min="1" value="10000" step="1" required></div>
-<div class="input-group"><label for="dsOutput">Saída máxima (MiB)</label><input id="dsOutput" type="number" min="1" value="512" step="1" required></div>
-<div class="input-group"><label for="dsInput">Máximo por arquivo de entrada (MiB)</label><input id="dsInput" type="number" min="1" value="64" step="1" required></div>
-<div class="input-group"><label for="dsFiles">Arquivos de entrada</label><input id="dsFiles" type="number" min="1" value="20000" step="1" required></div>
-<div class="input-group"><label for="dsElements">Elementos por contexto</label><input id="dsElements" type="number" min="1" value="2000" step="1" required></div>
-</div></details></fieldset>
+<details class="technical-details"><summary>Destino e substituição</summary><p id="dsDestination" class="ds-destination" aria-live="polite">Selecione uma captura para consultar o destino.</p>
+
 <p class="hint">O mesmo site terá um único design system. Uma nova saída útil, inclusive parcial, substitui a anterior; um erro preserva a anterior.</p>
+</details>
 <p id="dsError" class="ds-error" role="alert" tabindex="-1"></p>
 <button id="dsGenerate" type="submit" disabled>Gerar design system</button>
 </form>
-<p id="dsProgress" class="hint" role="status" hidden></p>
-<div id="dsLogs" class="log-container" role="log" aria-label="Andamento da geração" hidden></div>
+</details>
+<details id="dsLogDetails" class="technical-details"><summary>Detalhes da geração</summary><h3 id="dsTarget">Geração do design system</h3><p id="dsProgress" class="hint" hidden></p><div id="dsLogs" class="log-container" role="log" aria-label="Andamento da geração" hidden></div></details>
 <div id="dsResult" class="ds-result" role="status" tabindex="-1" hidden>
-<h3 id="dsResultTitle"></h3><p id="dsResultNote"></p>
+<h3 id="dsResultTitle"></h3><a id="dsCatalog" class="result-open" target="_blank" rel="noopener" hidden>Abrir catálogo</a>
+<details class="result-details"><summary>Ver evidências e relatório</summary><p id="dsResultNote"></p>
 <p id="dsCatalogSummary"></p><a id="dsEvidence" target="_blank" rel="noopener" hidden>Ver evidências e limites</a>
 <p id="dsMotionSummary"></p><a id="dsMotionLink" target="_blank" rel="noopener" hidden>Ver movimento e estados capturados</a>
-<div class="ds-links"><a id="dsCatalog" target="_blank" rel="noopener" hidden>Abrir catálogo</a><a id="dsReport" target="_blank" rel="noopener" hidden>Consultar relatório</a></div>
+<div class="ds-links"><a id="dsReport" target="_blank" rel="noopener" hidden>Consultar relatório</a></div>
 <ul id="dsReasons"></ul>
+</details>
 </div>
-<h3 style="margin-top:1.5rem;font-size:1rem">Design systems salvos</h3>
-<p class="hint">Os catálogos e relatórios permanecem disponíveis após reiniciar o servidor.</p>
-<ul id="dsSaved"></ul>
+<section class="library" aria-labelledby="dsSavedHeading"><div class="library-heading"><h3 id="dsSavedHeading">Catálogos salvos <span id="dsCount" class="item-count"></span></h3></div>
+<div class="library-search"><label for="dsSearch">Buscar design systems</label><input id="dsSearch" type="search" placeholder="Nome ou endereço" autocomplete="off"></div>
+<p id="dsLibraryError" role="alert"></p><div id="dsSaved"></div><button id="dsMore" class="text-button" type="button" aria-controls="dsSaved" hidden>Mostrar mais catálogos</button></section>
+<section id="claudeProgressPanel" hidden aria-labelledby="claudeProgressHeading">
+<h3 id="claudeProgressHeading">Versão do Claude</h3>
+<button id="claudeCancel" class="ds-secondary" type="button" hidden>Cancelar geração</button>
+<details id="claudeLogDetails" class="technical-details"><summary>Detalhes do Claude</summary><p id="claudeProgress"></p><div id="claudeLogs" class="log-container" role="log"></div></details>
+<div id="claudeResult" hidden><p>Versão criada separadamente. Compare com o original e avalie as mudanças.</p>
+<div class="actions"><a id="claudeOpen" target="_blank" rel="noopener">Abrir versão do Claude</a><a id="claudeOriginal" target="_blank" rel="noopener">Abrir original ao lado</a><a id="claudeChanges" target="_blank" rel="noopener">O que mudou</a></div>
+<ul id="claudeWarnings"></ul></div>
+</section>
+<p id="claudeAvailability" class="sr-only"></p>
 </section>

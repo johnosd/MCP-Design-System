@@ -8,8 +8,12 @@ from .api import GenerationOptions,site_directory
 from .source import load_source,safe_path
 from .publication import DesignSystemPublisher,SiteBusyError,MANIFEST
 from .jobs import GenerationJobs
+from ..busy import BusyError, hold
+from ..settings import load_settings
 
 def sources(root):
+    from ..library import _metadata
+    manual_origins=_metadata(root)['items']
     folder=Path(root)/"sites"
     if not folder.exists():return []
     rows=[]
@@ -23,10 +27,11 @@ def sources(root):
             if file.is_file() and file.stat().st_size<=1024*1024:
                 try:meta=json.loads(file.read_text(encoding="utf-8"))
                 except (OSError,ValueError):pass
+            origin=meta.get('url') or manual_origins.get(directory.name,{}).get('origin_url')
             rows.append({"source_id":hashlib.sha256(directory.name.encode()).hexdigest()[:24],
                 "label":directory.name,"kind":"modern" if (directory/"capture-report.json").is_file() else "legacy",
-                "capture_id":meta.get("capture_id"),"origin_url":meta.get("url"),
-                "quality":meta.get("quality","unknown"),"needs_identity":not bool(meta.get("url"))})
+                "capture_id":meta.get("capture_id"),"origin_url":origin,
+                "quality":meta.get("quality","unknown"),"needs_identity":not bool(origin)})
         except ValueError:continue
     return rows
 
@@ -57,11 +62,11 @@ def register_design_system(app,root_provider):
         if set(limits)-known:raise ValueError("Limite desconhecido.")
         row=next((r for r in sources(root()) if r["source_id"]==body.get("source_id")),None)
         if row is None:raise FileNotFoundError("Captura não encontrada.")
-        options=GenerationOptions(safe_path(root()/"sites",row["label"]),site_url=body.get("site_url") or None,**limits)
+        options=GenerationOptions(safe_path(root()/"sites",row["label"]),site_url=body.get("site_url") or row.get('origin_url') or None,**{**load_settings(root())["generation"],**limits})
         source=load_source(options)
         return options,source
     def defaults():
-        return {k:v for k,v in asdict(GenerationOptions(Path("."))).items() if k not in ("source_dir","site_url")}
+        return load_settings(root())["generation"]
     def find_site(sid):
         if not re.fullmatch(r"[a-z0-9.~\-]{1,240}",sid):raise FileNotFoundError("Site desconhecido.")
         target=safe_path(root()/"design-system/original",sid)
@@ -82,6 +87,7 @@ def register_design_system(app,root_provider):
         return jsonify(error=str(error),code="identity_required" if "identity_required" in str(error) else "invalid_input",field="site_url" if "identity_required" in str(error) else None),400
     @blueprint.errorhandler(FileNotFoundError)
     def missing(error):return jsonify(error=str(error)),404
+    @blueprint.errorhandler(BusyError)
     @blueprint.errorhandler(SiteBusyError)
     def busy(error):return jsonify(error=str(error),code="site_busy"),409
     @blueprint.get("/design-system-api/sources")
@@ -91,10 +97,16 @@ def register_design_system(app,root_provider):
         options,source=decode();sid=site_directory(source.site_key)
         return jsonify(source_id=source.source_id,site_key=source.site_key,site_id=sid,
             destination="design-system/original/"+sid,replaces_existing=(root()/"design-system/original"/sid/"design-system.html").exists(),
+            replaces_manual=(root()/"design-system/original"/sid/"design-system.html").is_file() and not (root()/"design-system/original"/sid/MANIFEST).is_file(),
             config={k:v for k,v in asdict(options).items() if k not in ("source_dir","site_url")},issues=list(source.issues))
     @blueprint.post("/design-system-api/generations")
     def generate():
-        options,source=decode();gid=manager().submit(options,source)
+        options,source=decode()
+        key=hashlib.sha256(options.source_dir.name.encode()).hexdigest()[:24]
+        token=hold(root(),['site-'+key,'ds-g-'+site_directory(source.site_key)])
+        try:gid=manager().submit(options,source,on_finish=token.release)
+        except BaseException:
+            token.release();raise
         return jsonify(generation_id=gid,site_key=source.site_key,site_id=site_directory(source.site_key),
             destination="design-system/original/"+site_directory(source.site_key),status="processing",
             config={k:v for k,v in asdict(options).items() if k not in ("source_dir","site_url")},

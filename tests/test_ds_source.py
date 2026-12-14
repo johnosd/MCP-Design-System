@@ -2,7 +2,8 @@ import json,tempfile,unittest
 from pathlib import Path
 from website_downloader.design_system.api import GenerationOptions,site_identity,site_directory
 from website_downloader.design_system.source import load_source,safe_path
-from design_system_fixtures import make_modern,make_legacy
+from design_system_fixtures import make_legacy
+from capture_fixture_helpers import make_modern
 
 class SourceTests(unittest.TestCase):
     def test_identity_is_stable_and_collision_free(self):

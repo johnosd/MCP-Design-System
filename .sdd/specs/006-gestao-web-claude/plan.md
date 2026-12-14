@@ -154,7 +154,19 @@ incorporar as resoluções do Analyze.
 
 ## Estado Atual
 
-Status:
+| Área | Estado |
+| --- | --- |
+| Execução | Em Execução,62/63 tarefas; revisão UI/UX pedida pelo usuário entregue; T052 integral e aceite pendentes |
+| Fundação | Concluída: 12 tasks, 310/315 aprovados (5 contratos pendentes esperados), quatro smokes aprovados; R-012 aberta |
+| US1 | Concluída: C1/C2 verdes e 50 testes afetados aprovados |
+| US2 | Concluída: C3 e contratos 001/002/005 verdes; 13 testes de biblioteca e 5 web aprovados |
+| US3 | Revisada após feedback de excesso de controles/andamento confuso: listas compactas, menus, busca/Mostrar mais, geração recolhida e atividade central; validação local aprovada |
+| US4 | Concluída: C5, 11 testes próprios e runtime Chromium; Haiku real válido em 242,782s, custo CLI US$ 0,05187953, cancelamento real preservou versão; SC-007 humano pendente |
+| US5 | Concluída; benchmark final A42,4% e B35,2%, cobertura igual e zero falhos; suíte final e13 regressões de paralelismo aprovadas |
+| Polish | Revisão:40 testes da área, seis smokes e seis travas verdes; T061–T063 concluídas.355/355 é o gate anterior. T052 integral pendente; servidor real atualizado e QA somente de leitura aprovado |
+| Contratos 006 | 5/5 verdes na suíte integrada de 355 testes; C4 emendado por aprovação R-015; trava íntegra |
+| Acervo real | Nenhuma exclusão ou recaptura de dados reais |
+| Aceite humano | Pendente |
 
 ## Riscos e Decisões
 
@@ -186,8 +198,81 @@ Status:
 - **R-011** (Decisão) Sem token na guarda local, para não quebrar contratos
   travados; processo local malicioso fora do modelo de ameaça.
 
+- **R-012** (Risco observado na Fundação) `smoke_capture_motion.py` falhou uma vez em `offline_change_not_verified` para a primeira captura, enquanto a segunda verificou replay. Repetição isolada aprovou todos os checks. Pendente investigar a instabilidade de replay no gate final; não considerar baseline estável. Logs em `.cache/verification-006/foundation-smoke-motion*.log`; não houve mudança no motor de movimento nesta fase.
+
+- **R-013** (Decisão de execução) Reescrita em processos usa lotes de no máximo `workers`, com HTML derivado temporário no cache e escrita no processo principal. Evita manter todos os HTMLs grandes na memória. Falha do pool/worker volta ao caminho sequencial para preservar também a semântica de erros e diagnóstico. Validação estática integra listas privadas por estado na ordem original; motion permanece sequencial. Provado em três testes novos com processos/Chromium reais.
+
+- **R-014** (Bloqueio de contrato resolvido por R-015) C4 mede GETs simultâneos da origem numa cadeia `/` → `/b`, mas a restauração prevista usa replay local. Evidência real: grau3 com três estados/contextos simultâneos, zero estados falhos e conteúdo idêntico, origem pico1. Fixture adicional com dois filhos independentes alcançou pico2 e conteúdo idêntico. Proposta revisável em `contract-amendment-proposal.md`/`.patch`; exige aprovação explícita antes de editar/regravar contrato. Parada obrigatória do passo 5b, inclusive em modo contínuo.
+
+- **R-015** (Emenda aprovada pelo usuário em 2026-12-12) Resolvido R-014: adicionada `/c` independente à fixture C4 e `max_pages=3`, preservando todas as asserções. Aprovação explícita: “aprovado”. Regravada somente a trava 006, alterando apenas o SHA256 de C4; os quatro arquivos e cinco casos foram preservados. O adaptador de lock recusa sobrescrita mesmo com `--write`: trava anterior arquivada no cache próprio e recriada pelo mesmo verificador, sem alterar o verificador. Retomada em modo contínuo.
+
+- **R-016** (Decisão de execução, T058/T059) Grau efetivo reservado passa ao relatório antes da validação; o validador respeita esse grau reduzido. Reservas são liberadas mesmo se a limpeza de corpos falhar (12 testes verdes, 56,004s). Para sobrepor os modos iniciais, o primeiro job sinaliza a origem final após a resposta de navegação; os demais aguardam essa sinalização antes de abrir contexto. Mantém guarda de origem, prazo único e teto compartilhado. Teste real dos graus1/3 comprovou dois contextos simultâneos, origem conhecida antes do mobile e conteúdo igual (10,867s). O caminho de grau1 não muda.
+- **R-017** (Medição intermediária) Benchmark pareado `.cache/parallel-006/20261212T144229.json`: A81,42→49,17s (39,6%, abaixo de40%), B19,74→13,19s (33,2%, acima de20%), mesma cobertura nas três rodadas medidas. Retorno1 devido somente à meta A, preservado. Aquecimento A3 teve76 recursos em vez75; rodadas medidas tiveram75. Não inferir ausência universal de variação. Após sobrepor modos iniciais, medir novamente grau3 e comparar com grau1 do mesmo caminho, mantendo também o registro intermediário.
+
+- **R-018** (Bug bloqueante de T047, tratado nesta execução) Segunda medição `.cache/parallel-006/20261212T145015.json` reprovou cobertura: B3 teve19 recursos em uma rodada e18 nas demais. Seis diagnósticos B não reproduziram; relatório A preservado em `.cache/verification-006/resource-diagnostic-A/report-1.json` provou75 registros,60 únicos,15 imagens com mesmo hash/contexto. Serialização usava `node.cloneNode` no documento ativo: teste Chromium com componente customizado mostrou construtor chamado6 vezes em vez1. Cópia passou a `inert.importNode` em documento sem browsing context; teste verde confirma DOM original intacto, nenhum novo request e nenhum construtor repetido. Não deduplicar por URL nem afrouxar benchmark: repetir benchmark pareado com o pipeline corrigido para ambos os graus. Risco: importação deve preservar Shadow DOM/canvas/CSSOM; regressões afetadas e suíte completa são gates.
+
+- **R-019** (Correção bloqueante de T052) O smoke de download esperava `Capturando página` antes do prefetch paralelo terminar; expirou em10s com a captura ainda ativa. A limpeza do teste tentou remover um lock em uso e gerou WinError32/EPIPE secundários. Espera agora pelo início real do navegador; limpeza aguarda os workers próprios. Lanes voltaram a emitir log numerado de cada estado, preservando observabilidade do caminho sequencial. Repetição isolada passou; falha e repetição preservadas em `final-smoke_download*.log`. Nenhum novo contrato alterado.
+
+- **R-020** (Impedimento operacional de T052) Browser não conectou por bridge nativo indisponível/não confiável; fallback CUA confirmou host indisponível e inventário vazio. Sem navegador interativo, não declarar o cenário manual cumprido. QA automatizado adicional em cópias descartáveis e revisão visual de screenshots passaram, incluindo NeoReader fontes/ícones/modal/toast e Claude1440/390. Não substituem T052 nem aceite SC-007. Servidor próprio encerrado; retomar quando o controle de navegador estiver disponível. Não houve rejeição de aprovação automática. Referências de cinco imagens do NeoReader já apontam para pasta vizinha ausente na origem; limitação do artefato preservada, sem editar o acervo.
+
+- **R-021** (Correção bloqueante da revisão UI/UX) Sondagens concorrentes de inventário usavam a mesma trava exclusiva temporária e podiam se reportar mutuamente como ocupadas, mesmo sem job. Reproduzido por teste concorrente vermelho; sondagens serializadas no mesmo processo,15 testes da biblioteca verdes com leitor real ainda detectado. Em uso indica trava; a atividade central usa estado do job. Não inferir processamento de uma sondagem de disponibilidade.
+- **R-022** (Decisão e correção da revisão UI/UX) Operações expõem `job_phase` aditivo e a UI central distingue solicitação/fila/execução/resultado/reconexão, sem percentual inventado. Menus fecham antes de executar callbacks; confirmação retorna foco ao resumo, respeitando Escape. Fechar o menu somente no finally produzia corrida ao reabrir após cancelar; caso adicional e smoke real passaram após correção. Atualizações de outros itens preservam os nós/foco existentes. Conclusão técnica não significa aceite visual.
+
 ## Execution Notes
+
+| Data | Fase/Story | Resumo | Pendência Principal |
+| --- | --- | --- | --- |
+| 2026-12-12 | Fundação (em validação) | Guarda local, travas em arquivo, journal recuperável, settings, operações e abas implementados; 15 novos + 22 existentes verdes | Suíte completa e quatro smokes |
+
+| 2026-12-12 | Fundação concluída | 315 testes (310 verdes, 5 vermelhos esperados), quatro smokes aprovados, travas 001–006 íntegras e render em 390/1440 px | Instabilidade de replay R-012 permanece aberta |
+
+| 2026-12-12 | US1 concluída | Listar, origem, exclusão, recaptura, arquivos e travas CLI/web; C1/C2 e 50 testes afetados verdes | UI na US3; R-012 aberta |
+
+| 2026-12-12 | US2 concluída | Três tipos, versões, vínculos, exclusão conjunta e jobs com travas; C1–C3, contratos 001/002/005 e testes da área verdes | UI na US3; R-012 aberta |
+
+| 2026-12-12 | US3 (em validação) | Acervos, configurações, URL-only e reanexo de operações; novo E2E completo aprovado; ZIP legado e raiz temporária do smoke adicionados | Revalidar quatro smokes antigos após ocultar logs/configurações |
+
+| 2026-12-12 | US3 concluída | Acervos e ações completos, settings persistentes, recarga de operações, cinco smokes e contratos web verdes; dados/configurações reais preservados | Claude e paralelismo pendentes; R-012 aberta |
+
+| 2026-12-12 | US4 (em validação real) | CLI confinado, bundle/live, validação offline, runtime por hash, jobs/consentimento/cancelamento e UI; C5 + 10 testes próprios + runtime Chromium verdes | T038 real em andamento; US5 pendente |
+
+| 2026-12-12 | US4 concluída | Contrato, 11 testes próprios/runtime e Claude real aprovados; inputs localhost, modelo Haiku, 242,782s, custo CLI US$ 0,05187953; cancelamento real preservou saída | SC-007 humano e R-012 pendentes; seguir US5 |
+
+| 2026-12-12 | US5 baseline | T039: 3 rodadas + aquecimento, grau 1: A mediana 78,28s (75,47–79,09), B 19,44s (19,11–19,91); cobertura igual; `.cache/parallel-006/20261212T135601.json` | T040 semântica preservada em validação |
+
+| 2026-12-12 | US5 extração | T040: `npm.cmd test`, 341 testes em 885,741s: 340 verdes, só C4 vermelho esperado (aquisição ainda sequencial); log `.cache/verification-006/us5-open-page-suite.log`. T043/T044: três testes específicos verdes | Implementar e verificar lanes/lotes |
+
+| 2026-12-12 | US5 bloqueada em C4 | Tentativa real demonstrou três estados simultâneos, conteúdo idêntico e origem pico1 por replay; fixture independente demonstrou origem pico2 e conteúdo idêntico. Proposta mínima de fixture preparada sem alterar contrato/trava | Decisão explícita de emenda, skill passo 5b |
+
+| 2026-12-12 | US5 retomada | Emenda C4 aprovada/aplicada, mesma cobertura/asserções; primeiro C4 verde, dez testes de paralelismo verdes, grau padrão 3 e flag CLI | Repetições C4, contratos anteriores e benchmark isolado |
+
+| 2026-12-12 | US5 benchmark/ajuste | C4 três verdes e contratos001/003/004 15/15. Primeiro benchmark A39,6%/B33,2%, cobertura medida igual; T058 concluída; T059 modos iniciais testados com paridade | Benchmark grau3 após ajuste, depois gate integrado e Polish |
+
+| 2026-12-12 | US5 concluída | Benchmark final pareado aprovado: A80,45→46,30s (42,4%), B19,50→12,64s (35,2%), cobertura estável; diagnóstico e correção de clone ativo registrados | Polish/gate integrado final, R-012 e aceite humano |
+
+| 2026-12-12 | Polish: gate técnico aprovado | 355/355, cinco smokes e seis travas íntegros; espera/limpeza do smoke corrigida (R-019),13 regressões de paralelismo verdes; QA extra legado/NeoReader/Claude e screenshots; docs sincronizadas | T052 interativa bloqueada por ambiente (R-020); R-012 e aceite humano pendentes |
+
+| 2026-12-12 | Revisão UI/UX T061–T063 | Feedback do usuário tratado: duas ações por item, seis itens iniciais/busca, geração recolhida, atividade central e correção dos falsos ocupados.40 testes, seis smokes e seis travas verdes; Escape/foco revalidado. Servidor5001 atualizado sem jobs ativos; QA390/1440 com acervo real somente leitura verde | T052 integral, R-012 e aceite visual do usuário;62/63 |
+
+PRÓXIMO: usuário revisar a interface atualizada em127.0.0.1:5001; concluir T052 integral em raiz descartável quando houver controle interativo. Manter62/63 e Em Execução; não declarar aceite/Implementada nem commitar automaticamente.
 
 ## Arquivos Principais
 
+- `verification.md`, `tasks.md`, `quickstart.md`, `README.md` e `.planning/backlog.md`
+- `website_downloader/static/{activity,library,claude-design,design-system}.js`, `app.css` e templates (revisão UI/UX)
+- `website_downloader/library.py`, `operations_log.py` e hooks de fase dos jobs (falso ocupado/estado real)
+- `tests/smoke_ui_clarity.py` e cinco smokes existentes; `.cache/verification-006/ui-feedback-gate*.json`, `ui-focus-validation3.json`, `live-ui-review/result.json`, `ui-local-restart.json`
+- `contract-amendment-proposal.md` e `.patch` (aplicada com aprovação; só C4/trava006 alterados)
+
 ## Cuidados para Retomada
+
+- A Fundação mantém `parallelism=1` na dataclass e no formulário até T045; o padrão 3 só entra depois do motor paralelo funcionar.
+- Detector estático Impeccable não resolve `url_for()` no CSS de Jinja; aviso de hierarquia calculado sem CSS não é prova do render. Conferir screenshots reais dos smokes.
+
+- Jobs de geração seguram leitura também em `ds-g-<site_id>` até `on_finish`, além da captura: exclusão é recusada desde o enfileiramento, antes de o worker tomar o mutex do publisher.
+
+- A geração precisa ocultar o resultado anterior antes de aguardar o save de settings: caso contrário um observador pode ler o relatório anterior como se fosse o novo. Corrigido inline na US3.
+
+- Histórico de T040:340/341 verdes antes das lanes, somente C4 vermelho esperado. Esse checkpoint foi superado por R-015 (emenda aprovada/aplicada), benchmark final e355/355 no gate integrado; não usar o resultado antigo como prova atual.
+
+- Gate final automatizado completo e travas001–006 íntegras. Não repetir o Claude pago nem todo o benchmark para retomar apenas a revisão interativa. `manual-review/stop` encerra exclusivamente o servidor descartável próprio; removê-lo antes de reiniciar o helper documentado na verification. A instância de teste foi encerrada e não representa o acervo real.

@@ -33,7 +33,7 @@ class CaptureOptions:
     max_motion_frames: int = 6
     max_motion_bytes: int = 16 * 1024 * 1024
     # Feature 006 (planning stub): accepted and recorded; capture is still sequential.
-    parallelism: int = 1
+    parallelism: int = 3
 
     def __post_init__(self):
         if not isinstance(self.url, str) or not self.url.strip():
@@ -271,52 +271,117 @@ def _resource_paths(report,page_id,mode,state_id):
                 mapping[url]=resource["local_path"]
     return mapping
 
+@contextmanager
+def _parallel_html(store,report):
+    """Compute derivatives in processes; integrate all bytes/diagnostics in order later."""
+    import os, tempfile
+    from concurrent.futures import ProcessPoolExecutor
+    from .offline import rewrite_html_worker
+    degree=report.get('options',{}).get('parallelism',1)
+    documents=sum(len(state.get('documents') or []) for page in report['pages'] for data in page['modes'].values() for state in data['states'])
+    if degree<=1 or documents<4:
+        yield {}
+        return
+    workers=min(degree,max(1,(os.cpu_count() or 1)-1))
+    if workers<=1:
+        yield {}
+        return
+    jobs=[]
+    for page in report['pages']:
+        for mode,data in page['modes'].items():
+            resources=_resource_paths(report,page['id'],mode,'initial')
+            pages={p['final_url'].split('#')[0]:p['modes'].get(mode,next(iter(p['modes'].values())))['documents'][0]['offline_path'] for p in report['pages'] if p['modes']}
+            for state in data['states']:
+                if not state.get('documents'):continue
+                css_bases={alias:r['final_url'] for r in report['resources'] if any(u['page_id']==page['id'] and u['mode']==mode and u['state_id'] in ('initial',state['id']) for u in r['used_by']) for alias in (r['url'],*r.get('aliases',[]))}
+                mapping={**resources,**_resource_paths(report,page['id'],mode,state['id'])}
+                for doc in state['documents']:
+                    frames={d['id']:d['offline_path'] for d in state['documents'] if d['parent_id']==doc['id']}
+                    rendered=store.staging/doc.get('visual_path',doc['rendered_path'])
+                    jobs.append((rendered,doc['base_url'],doc['offline_path'],mapping,frames,pages,css_bases))
+                    if page is report['pages'][0] and mode==next(iter(page['modes'])) and state['id']=='initial' and doc is state['documents'][0]:
+                        jobs.append((rendered,doc['base_url'],'index.html',mapping,frames,pages,css_bases))
+    with tempfile.TemporaryDirectory(prefix='rewrite-',dir=store.cache) as temporary:
+        prepared={}
+        try:
+            with ProcessPoolExecutor(max_workers=workers) as pool:
+                for start in range(0,len(jobs),workers):
+                    batch=jobs[start:start+workers]
+                    inputs=[(job[0].read_text(encoding='utf-8'),*job[1:]) for job in batch]
+                    values=list(pool.map(rewrite_html_worker,inputs))
+                    for index,(job,value) in enumerate(zip(batch,values),start):
+                        html,issues,transformations=value
+                        path=Path(temporary)/(str(index)+'.html')
+                        path.write_text(html,encoding='utf-8')
+                        prepared[job[2]]=(path,issues,transformations)
+            report['performance']['counters']['rewrite_workers']=workers
+        except Exception:
+            # A failed pool must retain sequential error/publication semantics too.
+            counters=report['performance']['counters']
+            counters['rewrite_process_fallbacks']=counters.get('rewrite_process_fallbacks',0)+1
+            yield {}
+            return
+        yield prepared
+
+
 def _transform(store,report,log=lambda _:None):
     log('Preparando arquivos offline e reescrevendo dependências.')
     from .offline import rewrite_html, rewrite_css, relative
     from .analysis import analyze
-    for page in report["pages"]:
-        for mode,data in page["modes"].items():
-            resources=_resource_paths(report,page["id"],mode,"initial")
-            pages={p["final_url"].split("#")[0]:p["modes"].get(mode,next(iter(p["modes"].values())))["documents"][0]["offline_path"] for p in report["pages"] if p["modes"]}
-            for state in data["states"]:
-                if not state.get("documents"): continue
-                css_bases={alias:r["final_url"] for r in report["resources"] if any(u["page_id"]==page["id"] and u["mode"]==mode and u["state_id"] in ("initial",state["id"]) for u in r["used_by"]) for alias in (r["url"],*r.get("aliases",[]))}
-                state_resources=dict(resources)
-                state_resources.update(_resource_paths(report,page["id"],mode,state["id"]))
-                for doc in state["documents"]:
-                    frames={d["id"]:d["offline_path"] for d in state["documents"] if d["parent_id"]==doc["id"]}
-                    rendered=(store.staging/doc.get("visual_path",doc["rendered_path"])).read_text(encoding="utf-8")
-                    transformed=rewrite_html(rendered,doc["base_url"],doc["offline_path"],state_resources,frames=frames,pages=pages,issues=report["issues"],transformations=report["transformations"],css_bases=css_bases)
-                    if data.get('motion'):
-                        from .motion import attach_runtime
-                        transformed=attach_runtime(transformed,data['motion'],doc['id'],state['id'])
-                        report['transformations'].append({'action':'authored_motion_runtime','artifact':doc['offline_path'],'reason':'Somente dados normalizados e runtime local; transições retêm o estado final sem handlers originais.'})
-                    store.write(doc["offline_path"],transformed)
-                    if page is report["pages"][0] and mode==next(iter(page["modes"])) and state["id"]=="initial" and doc is state["documents"][0]:
-                        root_html=rewrite_html(rendered,doc["base_url"],"index.html",state_resources,frames=frames,pages=pages,issues=report["issues"],transformations=report["transformations"],css_bases=css_bases)
+    with _parallel_html(store,report) as prepared:
+        def rewrite(rendered,base,current,resources,frames,pages,css_bases):
+            if current not in prepared:
+                return rewrite_html(rendered,base,current,resources,frames=frames,pages=pages,
+                                    issues=report['issues'],transformations=report['transformations'],css_bases=css_bases)
+            path,issues,transformations=prepared[current]
+            html=path.read_text(encoding='utf-8')
+            for issue in issues:
+                if issue.get('code')=='resource_missing' and any(row.get('resource_url')==issue.get('resource_url') for row in report['issues']):continue
+                report['issues'].append(issue)
+            report['transformations'].extend(transformations)
+            return html
+        for page in report["pages"]:
+            for mode,data in page["modes"].items():
+                resources=_resource_paths(report,page["id"],mode,"initial")
+                pages={p["final_url"].split("#")[0]:p["modes"].get(mode,next(iter(p["modes"].values())))["documents"][0]["offline_path"] for p in report["pages"] if p["modes"]}
+                for state in data["states"]:
+                    if not state.get("documents"): continue
+                    css_bases={alias:r["final_url"] for r in report["resources"] if any(u["page_id"]==page["id"] and u["mode"]==mode and u["state_id"] in ("initial",state["id"]) for u in r["used_by"]) for alias in (r["url"],*r.get("aliases",[]))}
+                    state_resources=dict(resources)
+                    state_resources.update(_resource_paths(report,page["id"],mode,state["id"]))
+                    for doc in state["documents"]:
+                        frames={d["id"]:d["offline_path"] for d in state["documents"] if d["parent_id"]==doc["id"]}
+                        rendered=(store.staging/doc.get("visual_path",doc["rendered_path"])).read_text(encoding="utf-8")
+                        transformed=rewrite(rendered,doc["base_url"],doc["offline_path"],state_resources,frames,pages,css_bases)
                         if data.get('motion'):
                             from .motion import attach_runtime
-                            root_html=attach_runtime(root_html,data['motion'],doc['id'])
-                        store.write('index.html',root_html)
-            for entry in report["resources"]:
-                if not entry["local_path"] or "css" not in entry["content_type"] or not any(u["page_id"]==page["id"] and u["mode"]==mode for u in entry["used_by"]): continue
-                raw=(store.staging/entry["original_path"]).read_text(encoding="utf-8",errors="replace")
-                css_resources=dict(resources)
-                state_id=entry["used_by"][0]["state_id"]
-                css_resources.update(_resource_paths(report,page["id"],mode,state_id))
-                def resolve(url):
-                    from urllib.parse import urldefrag
-                    base,fragment=urldefrag(url)
-                    if base in css_resources: return relative(css_resources[base],entry["local_path"])+("#"+fragment if fragment else "")
-                    if urlsplit(url).scheme in ("http","https"):
-                        report["issues"].append({"code":"css_dependency_missing","resource_url":url,"message":"Dependência CSS não obtida."})
-                    return url
-                store.write(entry["local_path"],rewrite_css(raw,entry["final_url"],resolve,report["issues"]))
-                report["transformations"].append({"artifact":entry["local_path"],"source":entry["original_path"],"action":"css_urls","reason":"URLs relativas à folha original apontam aos recursos locais."})
-    log('Analisando estilos observados e tokens inferidos.')
-    with _measure(report, "analysis"):
-        analyze(store.staging,report)
+                            transformed=attach_runtime(transformed,data['motion'],doc['id'],state['id'])
+                            report['transformations'].append({'action':'authored_motion_runtime','artifact':doc['offline_path'],'reason':'Somente dados normalizados e runtime local; transições retêm o estado final sem handlers originais.'})
+                        store.write(doc["offline_path"],transformed)
+                        if page is report["pages"][0] and mode==next(iter(page["modes"])) and state["id"]=="initial" and doc is state["documents"][0]:
+                            root_html=rewrite(rendered,doc["base_url"],"index.html",state_resources,frames,pages,css_bases)
+                            if data.get('motion'):
+                                from .motion import attach_runtime
+                                root_html=attach_runtime(root_html,data['motion'],doc['id'])
+                            store.write('index.html',root_html)
+                for entry in report["resources"]:
+                    if not entry["local_path"] or "css" not in entry["content_type"] or not any(u["page_id"]==page["id"] and u["mode"]==mode for u in entry["used_by"]): continue
+                    raw=(store.staging/entry["original_path"]).read_text(encoding="utf-8",errors="replace")
+                    css_resources=dict(resources)
+                    state_id=entry["used_by"][0]["state_id"]
+                    css_resources.update(_resource_paths(report,page["id"],mode,state_id))
+                    def resolve(url):
+                        from urllib.parse import urldefrag
+                        base,fragment=urldefrag(url)
+                        if base in css_resources: return relative(css_resources[base],entry["local_path"])+("#"+fragment if fragment else "")
+                        if urlsplit(url).scheme in ("http","https"):
+                            report["issues"].append({"code":"css_dependency_missing","resource_url":url,"message":"Dependência CSS não obtida."})
+                        return url
+                    store.write(entry["local_path"],rewrite_css(raw,entry["final_url"],resolve,report["issues"]))
+                    report["transformations"].append({"artifact":entry["local_path"],"source":entry["original_path"],"action":"css_urls","reason":"URLs relativas à folha original apontam aos recursos locais."})
+        log('Analisando estilos observados e tokens inferidos.')
+        with _measure(report, "analysis"):
+            analyze(store.staging,report)
 
 def url_origin(url):
     parsed=urlsplit(url)
@@ -340,16 +405,43 @@ def _acquire(options,adapter,clock,deadline,store,report,log=lambda _:None,conte
     from bs4 import BeautifulSoup
     queue=deque([(u,0) for u in contexts] if contexts else [(options.url,0)]);known={canonical_url(u) for u,_ in queue};visited=set();origin=None;admitted=0
     modes=("desktop","mobile") if options.mode=="both" else (options.mode,)
+    prefetched={}
     def stop(reason,pending):
         if report["stop_reason"] is None:report["stop_reason"]=reason
         report["pending"].extend(pending)
+    if clock()<deadline and options.parallelism>1 and len(modes)>1 and callable(getattr(adapter,'capture_many',None)):
+        requested=queue[0][0]
+        jobs=[(requested,mode) for mode in modes if not contexts or mode in contexts.get(canonical_url(requested),())]
+        if jobs:
+            prefetched.update(zip(jobs,adapter.capture_many(jobs,max(0,deadline-clock()))))
     while queue:
-        if clock()>=deadline:
+        if clock()>=deadline and not any((queue[0][0],mode) in prefetched for mode in modes):
             stop("time_limit",[{"url":u,"reason":"time_limit"} for u,_ in queue]);break
         if admitted>=options.max_pages:
             stop("page_limit",[{"url":u,"reason":"page_limit"} for u,_ in queue]);break
+        if origin and options.parallelism>1 and callable(getattr(adapter,'capture_many',None)) and not prefetched:
+            batch=[]
+            for candidate,_ in queue:
+                identity=canonical_url(candidate)
+                if identity in visited:continue
+                batch.append(candidate)
+                if len(batch)>=options.max_pages-admitted:break
+            jobs=[(candidate,mode) for candidate in batch for mode in modes
+                  if not contexts or mode in contexts.get(canonical_url(candidate),())]
+            if jobs:
+                if callable(getattr(adapter,'set_allowed_origin',None)):adapter.set_allowed_origin(origin)
+                results=adapter.capture_many(jobs,max(0,deadline-clock()))
+                prefetched.update(zip(jobs,results))
         requested,depth=queue.popleft();identity=canonical_url(requested)
-        if identity in visited:continue
+        if identity in visited:
+            for mode in modes:prefetched.pop((requested,mode),None)
+            continue
+        fetched=[prefetched.get((requested,mode)) for mode in modes]
+        if any(isinstance(snapshot,PageSnapshot) and canonical_url(snapshot.final_url) in visited
+               and canonical_url(snapshot.final_url)!=identity for snapshot in fetched):
+            for mode in modes:prefetched.pop((requested,mode),None)
+            visited.add(identity)
+            continue
         visited.add(identity);admitted+=1
         page_id=f"p{admitted:04d}"
         page={"id":page_id,"requested_url":requested,"final_url":None,"depth":depth,"modes":{}}
@@ -357,14 +449,17 @@ def _acquire(options,adapter,clock,deadline,store,report,log=lambda _:None,conte
         links=[];anchor_ids=set()
         for mode in modes:
             if contexts and mode not in contexts.get(identity,()):continue
-            if clock()>=deadline:
+            if clock()>=deadline and (requested,mode) not in prefetched:
                 stop("time_limit",[{"url":requested,"mode":mode,"reason":"time_limit"}]);break
             try:
                 if origin and callable(getattr(adapter,"set_allowed_origin",None)):adapter.set_allowed_origin(origin)
                 log(f'Capturando página {admitted}/{options.max_pages} · {mode} · {requested} · saldo {max(0,deadline-clock()):.0f}s')
                 counters = report["performance"]["counters"]
                 counters["page_mode_attempts"] = counters.get("page_mode_attempts", 0) + 1
-                snapshot=adapter.capture(requested,mode,max(0,deadline-clock()))
+                if (requested,mode) in prefetched:
+                    snapshot=prefetched.pop((requested,mode))
+                    if isinstance(snapshot,BaseException):raise snapshot
+                else:snapshot=adapter.capture(requested,mode,max(0,deadline-clock()))
                 final_origin=url_origin(snapshot.final_url)
                 if origin and final_origin!=origin:
                     report["issues"].append({"code":"redirect_outside_scope","url":snapshot.final_url,"message":"Redirecionamento de página fora da origem inicial recusado."})
@@ -382,11 +477,12 @@ def _acquire(options,adapter,clock,deadline,store,report,log=lambda _:None,conte
                 else:
                     report["issues"].append({"code":"no_content","message":"Nenhum conteúdo útil da origem.","page_id":page_id,"mode":mode,"details":list(snapshot.issues)})
                 if clock()>=deadline or any((i.get("code") if isinstance(i,dict) else i)=="time_limit" for i in snapshot.issues):
-                    stop("time_limit",[{"reason":"time_limit","url":requested,"mode":m} for m in modes if m not in page["modes"]] or [{"reason":"time_limit","url":requested}]);break
+                    stop("time_limit",[{"reason":"time_limit","url":requested,"mode":m} for m in modes if m not in page["modes"]] or [{"reason":"time_limit","url":requested}])
+                    if not any((requested,m) in prefetched for m in modes):break
             except Exception as error:
                 log(f"Falha na página · {mode}: {error}")
                 report["issues"].append({"code":"page_failed","message":str(error),"page_id":page_id,"mode":mode})
-        if report["stop_reason"]=="time_limit":
+        if report["stop_reason"]=="time_limit" and not prefetched:
             report["pending"].extend({"url":u,"reason":"time_limit"} for u,_ in queue);break
         if options.include_internal and not contexts and page["modes"]:
             for link in links:
@@ -432,7 +528,7 @@ def capture_site(options: CaptureOptions, *, sites_dir: Path, adapter: CaptureAd
                  clock: Callable[[], float] = monotonic,
                  log_callback: Callable[[str], None] | None = None,
                  validator: CaptureValidator | None = None,
-                 capture_id: str | None = None,contexts=None,provenance=None) -> CaptureResult:
+                 capture_id: str | None = None,contexts=None,provenance=None,cache_dir=None) -> CaptureResult:
     """Capture through collaborators; originals are persisted before transformations."""
     from dataclasses import asdict
     from .artifact_store import ArtifactStore, atomic_json, site_name
@@ -443,7 +539,7 @@ def capture_site(options: CaptureOptions, *, sites_dir: Path, adapter: CaptureAd
     log=log_callback or (lambda _:None)
     log(f'Iniciando captura · {options.mode} · limite compartilhado de {options.timeout_seconds:g}s · até {options.max_states} estados extras por página e modo')
     deadline=clock()+options.timeout_seconds
-    with ArtifactStore(sites_dir,capture_id=capture_id) as store:
+    with ArtifactStore(sites_dir,capture_id=capture_id,cache_dir=cache_dir) as store:
         report={"schema_version":1,"capture_id":store.capture_id,"requested_url":options.url,"final_url":None,"created_at":_now(),"options":asdict(options),
                 "status":"processing","stop_reason":None,"acceptance":{"status":"pending","owner":"user"},"pages":[],"resources":[],"issues":[],"transformations":[],"pending":[],"validation":{"status":"not_run","reason":"Validador não fornecido." if validator is None else "Aguardando validação."}}
         report["performance"] = {"stages_seconds": {}, "counters": {}, "note": "Etapas inclusive contêm as subetapas; não somar como tempos independentes."}
@@ -453,6 +549,9 @@ def capture_site(options: CaptureOptions, *, sites_dir: Path, adapter: CaptureAd
         try:
             with _measure(report, "acquisition_inclusive"):
                 _acquire(options,adapter,clock,deadline,store,report,log,contexts)
+            measured=getattr(adapter,'performance',{})
+            if isinstance(measured,dict):
+                report['performance']['counters'].update(measured.get('counters',{}))
             if any(p["modes"] for p in report["pages"]) and validator is not None and clock()<deadline:
                 atomic_json(store.staging/"capture-report.json",report)
                 log("Validando a referência offline com rede externa bloqueada.")

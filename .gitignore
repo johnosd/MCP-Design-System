@@ -10,6 +10,8 @@ __pycache__/
 # acervo gerado: reproduzível pelo downloader e pelo gerador (~1,7 GB)
 sites/
 design-system/original/
+design-system/claude/
+app-settings.json
 
 # lixo do sistema e logs
 Thumbs.db

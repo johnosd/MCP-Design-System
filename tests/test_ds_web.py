@@ -5,10 +5,13 @@ from flask import Flask
 from website_downloader.design_system import api
 from website_downloader.design_system.web import register_design_system
 from website_downloader.design_system.publication import DesignSystemPublisher
-from design_system_fixtures import make_modern,FixtureInspector,FixtureValidator
+from design_system_fixtures import FixtureInspector,FixtureValidator
+from capture_fixture_helpers import make_modern
+from generation_unit_helpers import isolate_catalog_measurements
 
 class WebTests(unittest.TestCase):
     def setUp(self):
+        isolate_catalog_measurements(self)
         self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
         self.root=Path(self.temp.name);(self.root/"sites").mkdir()
         self.source=make_modern(self.root)

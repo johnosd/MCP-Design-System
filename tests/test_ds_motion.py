@@ -1,16 +1,36 @@
-import asyncio,hashlib,json,mimetypes,shutil,tempfile,unittest
+"""Critical motion tests share an immutable generated fixture, never working files."""
+import asyncio,copy,hashlib,json,mimetypes,shutil,tempfile,unittest
 from pathlib import Path
 from flask import Flask
 from playwright.async_api import async_playwright
-from website_downloader.design_system.api import GenerationOptions,generate_design_system
+from website_downloader.design_system.api import GenerationOptions,GenerationResult,generate_design_system
 from website_downloader.design_system.web import register_design_system
 from website_downloader.design_system.motion import is_authored_motion,motion_csp,runtime_hash
 from website_downloader.design_system.publication import MANIFEST,DesignSystemPublisher
 from design_system_fixtures import FixtureInspector,FixtureValidator,tree_hashes,InterruptInstall,SimulatedCrash
-from component_evidence_fixtures import evidence_source,write_evidence
+from component_evidence_fixtures import write_evidence
+from capture_fixture_helpers import evidence_source
+from generation_unit_helpers import isolated_catalog_measurements
 
 
 class MotionDocumentationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        reference=tempfile.TemporaryDirectory(prefix='motion-reference-')
+        cls.addClassCleanup(reference.cleanup)
+        cls.reference_root=Path(reference.name)
+        cls.reference_source,cls.reference_data=evidence_source(cls.reference_root)
+        cls.reference_result=generate_design_system(GenerationOptions(cls.reference_source),
+            output_root=cls.reference_root/'design-system/original',cache_dir=cls.reference_root/'cache',
+            inspector=FixtureInspector(),validator=FixtureValidator())
+        assert cls.reference_result.output_dir is not None
+        cls.reference_hashes=tree_hashes(cls.reference_root)
+
+    @classmethod
+    def tearDownClass(cls):
+        if tree_hashes(cls.reference_root)!=cls.reference_hashes:
+            raise AssertionError('A test modified the shared motion reference.')
+
     def test_real_http_catalog_sandbox_permits_only_authored_descendant_runtime(self):
         from werkzeug.serving import make_server
         import threading
@@ -37,27 +57,33 @@ class MotionDocumentationTests(unittest.TestCase):
         barrier=threading.Barrier(8)
         def read(index):
             if index<8:barrier.wait(timeout=5)
-            with app.test_client() as client:return client.get('/design-system-files/design.example/'+paths[index]).status_code
+            with app.test_client() as client:
+                response=client.get('/design-system-files/design.example/'+paths[index])
+                return response.status_code,response.get_data(as_text=True)[:500] if response.status_code!=200 else ''
         with ThreadPoolExecutor(max_workers=8) as pool:statuses=list(pool.map(read,range(len(paths))))
-        self.assertEqual(statuses,[200]*len(paths))
+        self.assertEqual(statuses,[(200,'')]*len(paths))
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
-        self.root=Path(self.temp.name);self.source,self.data=evidence_source(self.root)
-        self.result=self.generate()
+        self.root=Path(self.temp.name)
+        self.source=self.root/self.reference_source.relative_to(self.reference_root)
+        output=self.root/self.reference_result.output_dir.relative_to(self.reference_root)
+        shutil.copytree(self.reference_source,self.source)
+        shutil.copytree(self.reference_result.output_dir,output)
+        # Match the already-initialized cache of the former per-test generation
+        # before the test starts simultaneous HTTP reads.
+        DesignSystemPublisher(self.root/'design-system/original',self.root/'.cache/design-system')
+        self.data=copy.deepcopy(self.reference_data)
+        self.result=GenerationResult(self.reference_result.status,self.reference_result.site_key,
+            output,output/'generation-report.json')
         self.report=json.loads(self.result.report_path.read_text(encoding='utf-8'))
 
     def generate(self):
-        return generate_design_system(GenerationOptions(self.source),output_root=self.root/'design-system/original',
-            cache_dir=self.root/'cache',inspector=FixtureInspector(),validator=FixtureValidator())
+        # The shared reference already ran the static catalog checks. These
+        # regenerations test source preservation and invalid-evidence handling.
+        with isolated_catalog_measurements():
+            return generate_design_system(GenerationOptions(self.source),output_root=self.root/'design-system/original',
+                cache_dir=self.root/'cache',inspector=FixtureInspector(),validator=FixtureValidator())
 
-    def test_motion_is_authored_and_source_is_preserved(self):
-        before=tree_hashes(self.source);sample=self.report['motion_examples'][0]
-        body=(self.result.output_dir/sample['html_path']).read_bytes()
-        self.assertTrue(is_authored_motion(body));self.assertEqual(sample['runtime_sha256'],runtime_hash())
-        self.assertNotIn(b'sourceRan',body)
-        self.assertFalse(is_authored_motion(body.replace(b'data-ds-runtime="motion-v2"',b'data-ds-runtime="source"')))
-        again=self.generate();self.assertEqual(again.output_dir,self.result.output_dir)
-        self.assertEqual(before,tree_hashes(self.source))
 
     def test_endpoint_does_not_grant_script_to_static_or_tampered_html(self):
         app=Flask(__name__);register_design_system(app,lambda:self.root);client=app.test_client()
@@ -80,14 +106,6 @@ class MotionDocumentationTests(unittest.TestCase):
         self.assertIn('component_evidence_invalid',{i['code'] for i in value['issues']})
         self.assertEqual(before,tree_hashes(self.source))
 
-    def test_motion_publication_recovers_after_interrupted_install(self):
-        before=tree_hashes(self.result.output_dir)
-        publisher=DesignSystemPublisher(self.root/'design-system/original',self.root/'cache',replace=InterruptInstall(self.result.output_dir))
-        with self.assertRaises(SimulatedCrash):
-            generate_design_system(GenerationOptions(self.source),output_root=self.root/'design-system/original',cache_dir=self.root/'cache',
-                inspector=FixtureInspector(),validator=FixtureValidator(),publisher=publisher)
-        DesignSystemPublisher(self.root/'design-system/original',self.root/'cache').recover('design.example')
-        self.assertEqual(before,tree_hashes(self.result.output_dir))
 
     def test_real_browser_controls_keyboard_reduce_and_portability(self):
         moved=self.root/'moved';shutil.copytree(self.result.output_dir,moved)

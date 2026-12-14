@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>neostudy — Criar curso: Estrutura</title>
+<link rel="stylesheet" href="../ds/neostudy.css">
+<link rel="stylesheet" href="../ds/app.css">
+</head>
+<body>
+<div class="app">
+  <header class="appbar">
+    <a class="brand" href="01-inicio.html"><span class="brand__word">neo<span>study</span></span></a>
+    <nav aria-label="Principal"><ul><li><a href="01-inicio.html">Início</a></li><li><a href="04-estudio.html" aria-current="page">Estúdio</a></li><li><a href="05-publicar.html">Publicar</a></li></ul></nav>
+    <div class="appbar__end"><span class="avatar" role="img" aria-label="Sua conta">JC</span></div>
+  </header>
+  <div class="stepbar">
+    <ol class="stepper" aria-label="Etapas de criação do curso">
+      <li class="step step--done"><a class="step__n" href="06-criar-referencias.html"><i><svg aria-hidden="true"><use href="#i-check"/></svg></i>Referências</a><span>2 arquivos .md</span></li>
+      <li class="step step--done"><a class="step__n" href="07-criar-pesquisa.html"><i><svg aria-hidden="true"><use href="#i-check"/></svg></i>Pesquisa de cursos</a><span>3 arquivos .md</span></li>
+      <li class="step step--done"><a class="step__n" href="08-criar-vagas.html"><i><svg aria-hidden="true"><use href="#i-check"/></svg></i>Vagas</a><span>2 arquivos .md</span></li>
+      <li class="step step--done"><a class="step__n" href="09-criar-publico.html"><i><svg aria-hidden="true"><use href="#i-check"/></svg></i>Público</a><span>2 arquivos .md</span></li>
+      <li class="step step--now" aria-current="step"><a class="step__n" href="10-criar-estrutura.html"><i>5</i>Estrutura</a><span>Aguarda sua aprovação</span></li>
+    </ol>
+  </div>
+  <main class="app-main workspace">
+    <section class="agent-pane" aria-labelledby="t-ag">
+      <div class="pane-title"><span class="avatar avatar--agent" aria-hidden="true"><svg><use href="#i-spark"/></svg></span><div><h2 id="t-ag">Agente de curso</h2><span class="ts-caption">Contexto do curso: 12 arquivos</span></div></div>
+      <div class="chat">
+        <div class="msg msg--agent"><div class="msg__bubble"><span class="msg__who">Agente de curso</span>Montei 3 temporadas a partir das 4 etapas anteriores. Os requisitos das vagas viraram objetivos dos episódios.</div></div>
+        <div class="msg msg--user"><div class="msg__bubble">Coloca contratos de dados antes do streaming.</div></div>
+        <div class="msg msg--agent"><div class="msg__bubble"><span class="msg__who">Agente de curso</span>Feito: virou o episódio 4 da T2. A mudança está marcada em verde na estrutura.</div></div>
+      </div>
+      <div class="composer">
+        <label class="sr-only" for="m-ag">Mensagem para o agente de curso</label>
+        <textarea id="m-ag" rows="2" placeholder="Peça um ajuste na estrutura…"></textarea>
+        <div class="composer__bar"><button class="btn btn--ghost btn--sm" type="button"><svg aria-hidden="true"><use href="#i-upload"/></svg>Anexar</button><button class="btn btn--primary btn--icon" type="button" aria-label="Enviar"><svg aria-hidden="true"><use href="#i-send"/></svg></button></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="t-step">
+      <div class="page-head"><div><span class="t-eyebrow">Etapa 5 de 5</span><h1 id="t-step">Estrutura proposta</h1><p>Engenharia de Dados · revise e aprove. Depois, cada aula é criada no Estúdio.</p></div></div>
+      <div class="stats" style="margin-bottom:var(--space-6)">
+        <div class="stat"><span class="t-numeral">3</span><span>temporadas</span></div>
+        <div class="stat"><span class="t-numeral">22</span><span>episódios</span></div>
+        <div class="stat"><span class="t-numeral">36<small style="font-size:.4em">h</small></span><span>em 10 semanas</span></div>
+        <div class="stat"><span class="t-numeral">3</span><span>projetos</span></div>
+      </div>
+      <div class="acc">
+        <details open><summary><span><b>T1 · Fundamentos de dados</b> <span class="ts-caption">· 7 episódios · projeto: pipeline local</span></span></summary>
+          <div><ol class="ep-list">
+            <li><div class="ep"><span class="ep__n">1</span><span class="ep__body"><span class="ep__title">O que faz uma engenheira de dados</span><span class="ep__meta">Teoria · quiz</span></span><span class="cluster" style="--cluster-gap:4px"><span class="chip"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg>Teoria</span></span></div></li>
+            <li><div class="ep"><span class="ep__n">2</span><span class="ep__body"><span class="ep__title">SQL analítico do zero</span><span class="ep__meta">Objetivo de vaga · 94%</span></span><span class="cluster" style="--cluster-gap:4px"><span class="chip"><svg class="ico" aria-hidden="true"><use href="#i-code"/></svg>Prática</span><span class="chip"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Quiz</span></span></div></li>
+            <li><div class="ep"><span class="ep__n">3</span><span class="ep__body"><span class="ep__title">Python para pipelines</span><span class="ep__meta">Objetivo de vaga · 89%</span></span><span class="cluster" style="--cluster-gap:4px"><span class="chip"><svg class="ico" aria-hidden="true"><use href="#i-code"/></svg>Prática</span></span></div></li>
+            <li class="ts-caption" style="padding:2px 16px">… episódios 4 a 6</li>
+            <li><div class="ep"><span class="ep__n">7</span><span class="ep__body"><span class="ep__title">Projeto: pipeline local com dados reais</span><span class="ep__meta">Pedido do autor</span></span><span class="cluster" style="--cluster-gap:4px"><span class="chip"><svg class="ico" aria-hidden="true"><use href="#i-project"/></svg>Projeto</span></span></div></li>
+          </ol></div></details>
+        <details open><summary><span><b>T2 · Pipelines em produção</b> <span class="ts-caption">· 9 episódios · projeto: orquestração</span></span></summary>
+          <div><ol class="ep-list">
+            <li class="ts-caption" style="padding:2px 16px">… episódios 1 e 2</li>
+            <li><div class="ep"><span class="ep__n">3</span><span class="ep__body"><span class="ep__title">Orquestração de pipelines</span><span class="ep__meta">Objetivo de vaga · 72%</span></span><span class="cluster" style="--cluster-gap:4px"><span class="chip"><svg class="ico" aria-hidden="true"><use href="#i-code"/></svg>Prática</span></span></div></li>
+            <li><div class="ep ep--now"><span class="ep__n">4</span><span class="ep__body"><span class="ep__title">Contratos de dados e testes de pipeline</span><span class="ep__meta">Lacuna dos cursos pesquisados · movido a seu pedido</span></span><span class="chip chip--success"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>Mudança aprovável</span></div></li>
+            <li><div class="ep"><span class="ep__n">5</span><span class="ep__body"><span class="ep__title">Streaming com Kafka</span><span class="ep__meta">Objetivo de vaga · 56%</span></span><span class="cluster" style="--cluster-gap:4px"><span class="chip"><svg class="ico" aria-hidden="true"><use href="#i-code"/></svg>Prática</span><span class="chip"><svg class="ico" aria-hidden="true"><use href="#i-project"/></svg>Desafio</span></span></div></li>
+            <li class="ts-caption" style="padding:2px 16px">… episódios 6 a 9</li>
+          </ol></div></details>
+        <details><summary><span><b>T3 · Projeto final</b> <span class="ts-caption">· 6 episódios · dados reais de ponta a ponta</span></span></summary>
+          <div><p>Do dado bruto ao painel: ingestão, qualidade, modelagem e publicação no portfólio.</p></div></details>
+      </div>
+      <div class="step-actions"><button class="btn btn--agent" type="button"><svg aria-hidden="true"><use href="#i-spark"/></svg>Pedir ajuste</button><a class="btn btn--primary btn--lg" href="04-estudio.html"><svg aria-hidden="true"><use href="#i-check"/></svg>Aprovar e ir ao Estúdio</a></div>
+    </section>
+
+    <aside aria-labelledby="t-mem">
+      <div class="pane-title"><h2 id="t-mem">Memória do curso</h2><span class="ts-caption end">12 arquivos</span></div>
+      <p class="ts-caption" style="margin-bottom:var(--space-3)">A estrutura lê todas as etapas. Clique para ver a origem de cada decisão.</p>
+      <div class="mem">
+        <div class="tabs" role="tablist" aria-label="Arquivos da memória" data-tabs>
+          <button class="tab" role="tab" id="mt-1" aria-controls="mp-1" aria-selected="true">estrutura.md</button>
+          <button class="tab" role="tab" id="mt-2" aria-controls="mp-2" aria-selected="false" tabindex="-1">origens.md</button>
+        </div>
+        <pre role="tabpanel" id="mp-1" aria-labelledby="mt-1" tabindex="0"><span class="h1"># Estrutura v3</span>
+<span class="h2">## T2 · Pipelines em produção</span>
+- E3 Orquestração
+<span class="add">+ E4 Contratos de dados e testes</span>
+- E5 Streaming com Kafka</pre>
+        <pre role="tabpanel" id="mp-2" aria-labelledby="mt-2" tabindex="0" hidden><span class="h1"># Origem das decisões</span>
+- SQL, Python, orquestração → requisitos.md
+- Contratos de dados → lacunas.md
+- 36 h / 10 semanas → publico.md
+- Projeto com dados reais → briefing.md</pre>
+        <div class="mem-foot"><button class="btn btn--primary btn--sm" type="button">Aprovar mudança</button><button class="btn btn--ghost btn--sm" type="button">Desfazer</button></div>
+      </div>
+      <ul class="stack" style="--stack-gap:var(--space-2);margin-top:var(--space-4)" aria-label="Arquivos por etapa">
+        <li class="src"><span class="src__ico"><svg aria-hidden="true"><use href="#i-file"/></svg></span><span style="min-width:0"><span class="src__name">Referências</span><span class="src__meta">briefing.md · referencias.md</span></span><span></span></li>
+        <li class="src"><span class="src__ico"><svg aria-hidden="true"><use href="#i-layers"/></svg></span><span style="min-width:0"><span class="src__name">Pesquisa</span><span class="src__meta">cursos.md · lacunas.md · comparativo.md</span></span><span></span></li>
+        <li class="src src--agent"><span class="src__ico"><svg aria-hidden="true"><use href="#i-briefcase"/></svg></span><span style="min-width:0"><span class="src__name">Vagas</span><span class="src__meta">requisitos.md · vagas.md</span></span><span></span></li>
+        <li class="src"><span class="src__ico"><svg aria-hidden="true"><use href="#i-users"/></svg></span><span style="min-width:0"><span class="src__name">Público</span><span class="src__meta">publico.md · ritmo.md</span></span><span></span></li>
+      </ul>
+    </aside>
+  </main>
+</div>
+<script src="../ds/neostudy.js"></script>
+<script src="../ds/app.js"></script>
+</body>
+</html>

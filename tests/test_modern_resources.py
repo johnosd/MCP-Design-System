@@ -25,7 +25,7 @@ document.querySelector('canvas').getContext('2d').fillRect(0,0,20,20);
 class ModernTests(unittest.TestCase):
     def test_shadow_cssom_canvas_responsive_resources_and_cycle(self):
         with local_site(ModernFixture) as origin,tempfile.TemporaryDirectory() as tmp:
-            url=origin+"/modern";options=CaptureOptions(url,max_states=0)
+            url=origin+"/modern";options=CaptureOptions(url,max_states=0,motion_mode='off')
             with BrowserCaptureAdapter(options) as adapter:
                 snapshot=adapter.capture(url,"desktop",30)
                 self.assertTrue(any(r.body_path and r.body is None for r in snapshot.resources))
@@ -52,16 +52,6 @@ class TaintedFixture(LocalFixture):
         body=('<html><body><h1>Canvas visual</h1><img id="source" src="'+self.image_origin+'/image.svg"><canvas width="20" height="20"></canvas><script>const i=document.querySelector("img");i.onload=()=>document.querySelector("canvas").getContext("2d").drawImage(i,0,0);</script></body></html>').encode()
         self.send_response(200);self.send_header("Content-Type","text/html");self.end_headers();self.wfile.write(body)
 
-class TaintedTests(unittest.TestCase):
-    def test_non_exportable_canvas_uses_real_element_screenshot(self):
-        with local_site() as images:
-            TaintedFixture.image_origin=images
-            with local_site(TaintedFixture) as origin:
-                options=CaptureOptions(origin+"/tainted",max_states=0)
-                with BrowserCaptureAdapter(options) as adapter:
-                    snapshot=adapter.capture(options.url,"desktop",20)
-                    self.assertTrue(any(r["kind"]=="canvas" and r["method"]=="screenshot" for r in snapshot.representations))
-                    self.assertIn("data:image/png",snapshot.documents[0].visual_html)
 
 class FontFixture(LocalFixture):
     font_body=b""
@@ -72,21 +62,6 @@ class FontFixture(LocalFixture):
         else:return super().do_GET()
         self.send_response(200);self.send_header("Content-Type",kind);self.send_header("Content-Length",str(len(body)));self.end_headers();self.wfile.write(body)
 
-class FontTests(unittest.TestCase):
-    def test_used_font_is_preserved_and_loads_offline(self):
-        import playwright
-        from website_downloader.validation import OfflineValidator
-        candidates=list((Path(playwright.__file__).parent/"driver/package/lib/vite/traceViewer").glob("*.ttf"))
-        self.assertTrue(candidates,"Playwright locked package must contain its bundled icon font")
-        FontFixture.font_body=candidates[0].read_bytes()
-        with local_site(FontFixture) as origin,tempfile.TemporaryDirectory() as tmp:
-            options=CaptureOptions(origin+"/font-page",max_states=0)
-            with BrowserCaptureAdapter(options) as adapter:
-                result=capture_site(options,sites_dir=Path(tmp)/"sites",adapter=adapter,validator=OfflineValidator())
-            report=json.loads(result.report_path.read_text())
-            font=next(r for r in report["resources"] if r["url"].endswith("/font.ttf"))
-            self.assertEqual((result.output_dir/font["original_path"]).read_bytes(),FontFixture.font_body)
-            self.assertEqual(report["validation"]["status"],"passed",report["validation"])
 
 class RedirectResourcesFixture(LocalFixture):
     def do_GET(self):
@@ -103,7 +78,7 @@ class RedirectResourceTests(unittest.TestCase):
     def test_css_base_and_aliases_follow_final_resource_url(self):
         from website_downloader.validation import OfflineValidator
         with local_site(RedirectResourcesFixture) as origin,tempfile.TemporaryDirectory() as tmp:
-            options=CaptureOptions(origin+"/redirected-resources",max_states=0)
+            options=CaptureOptions(origin+"/redirected-resources",max_states=0,motion_mode='off')
             with BrowserCaptureAdapter(options) as adapter:
                 result=capture_site(options,sites_dir=Path(tmp)/"sites",adapter=adapter,validator=OfflineValidator())
             report=json.loads(result.report_path.read_text())

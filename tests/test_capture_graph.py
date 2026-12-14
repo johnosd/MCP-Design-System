@@ -59,7 +59,7 @@ class RedirectBrowserTests(unittest.TestCase):
         RedirectFixture.hits=0
         with local_site(RedirectFixture) as outside,local_site(RedirectFixture) as origin:
             RedirectFixture.outside=outside
-            with BrowserCaptureAdapter(CaptureOptions(origin,max_states=0)) as adapter:
+            with BrowserCaptureAdapter(CaptureOptions(origin,max_states=0,motion_mode='off')) as adapter:
                 adapter.set_allowed_origin(url_origin(origin))
                 try:snapshot=adapter.capture(origin+"/redirect","desktop",10)
                 except Exception:snapshot=None

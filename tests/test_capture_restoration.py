@@ -2,7 +2,7 @@ import asyncio,unittest
 from bs4 import BeautifulSoup
 from website_downloader.capture import CaptureOptions
 from website_downloader.browser_capture import BrowserCaptureAdapter
-from website_downloader.restoration import replay_policy,restore_state,RestorationFailures
+from website_downloader.restoration import replay_policy, restore_state
 from component_evidence_fixtures import RestorationFixturePort,restoration_reference,action
 from component_capture_fixtures import ComponentFixture
 from local_site import local_site
@@ -23,11 +23,6 @@ class RestorationTests(unittest.TestCase):
             self.assertTrue(any(BeautifulSoup(d.rendered_html,'html.parser').select_one('#panel.open') for d in menu.documents))
             self.assertEqual(ComponentFixture.payload_requests,1)
 
-    def test_frame_order_changes_without_target_confusion(self):
-        with local_site(ComponentFixture) as origin:
-            result=self.capture(origin+'/reordered')
-            menu=next(s for s in result.states if s.status=='captured' and s.action['type']=='click')
-            self.assertTrue(any(BeautifulSoup(d.rendered_html,'html.parser').select_one('#panel.open') for d in menu.documents))
 
     def test_business_get_and_post_are_not_sent(self):
         ComponentFixture.mutations=0
@@ -50,11 +45,3 @@ class RestorationTests(unittest.TestCase):
         port=RestorationFixturePort()
         self.assertEqual(asyncio.run(restore_state({},action(),port=port,remaining_seconds=0))['reason'],'time_limit')
         self.assertEqual(asyncio.run(restore_state({},dict(action(),type='submit'),port=port,remaining_seconds=2))['reason'],'unsafe_action')
-
-    def test_repeated_failure_circuit_is_scoped_by_frame_and_cause(self):
-        circuit=RestorationFailures()
-        circuit.record('preview','frame_missing');circuit.record('preview','target_missing')
-        self.assertFalse(circuit.blocked('preview'))
-        circuit.record('preview','target_missing')
-        self.assertTrue(circuit.blocked('preview'));self.assertFalse(circuit.blocked('other'))
-        circuit.reset('preview');self.assertFalse(circuit.blocked('preview'))

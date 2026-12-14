@@ -2,7 +2,8 @@
 
 **Feature Branch:** `006-gestao-web-claude`  
 **Created:** 2026-12-12  
-**Status:** Planejada — implementação e aceite pendentes  
+**Status:** Em execução — implementação técnica e testes aprovados; revisão interativa T052 e aceite pendentes
+
 **Acceptance Owner:** Usuário solicitante
 
 ## Context

@@ -138,6 +138,7 @@ INSTRUMENT = """(() => {
  Element.prototype.attachShadow=function(options){if(options.mode==='closed')window.__captureClosedRoots++;return attach.call(this,options);};
 })()"""
 SERIALIZE = """() => {
+ const inert=document.implementation.createHTMLDocument('');
  const issues=[];const representations=[];const revealed=[];const rotating=[];let revealCount=0,fadeCount=0;
  // A complete native opacity transition is replayed on scroll, so that element stays at rest.
  const replayed=new Set((window.__captureMotionObserver?.read().observations||[]).filter(r=>r.kind==='css-transition'&&r.keyframes?.length&&Number(r.keyframes[0].opacity)<=.1&&Number(r.keyframes[r.keyframes.length-1].opacity)>=.9).map(r=>r.target));
@@ -158,7 +159,7 @@ SERIALIZE = """() => {
  };
  const sheetText=sheets=>{let text='';for(const sheet of sheets||[]){try{text+=[...sheet.cssRules].map(r=>r.cssText).join('\\n')+'\\n';}catch{issues.push({code:'cssom_inaccessible',message:sheet.href||'stylesheet'});}}return text;};
  const clone=(node)=>{
-   const copy=node.cloneNode(false);
+   const copy=inert.importNode(node,false);
    if(node.nodeType!==Node.ELEMENT_NODE && node.nodeType!==Node.DOCUMENT_NODE){return copy;}
    if(node.nodeType===Node.ELEMENT_NODE){
      reveal(node,copy);
@@ -168,17 +169,17 @@ SERIALIZE = """() => {
      if(node.matches(':hover,:focus')){const css=getComputedStyle(node);for(const key of ['color','background-color','box-shadow','text-shadow','outline','outline-offset','border-color','opacity','transform','filter','text-decoration','font-weight'])copy.style.setProperty(key,css.getPropertyValue(key));}
      if(node instanceof HTMLImageElement && node.currentSrc)copy.setAttribute('data-capture-current-src',node.currentSrc);
      if(node instanceof HTMLCanvasElement){
-       const img=document.createElement('img'); img.width=node.width;img.height=node.height;
+       const img=inert.createElement('img'); img.width=node.width;img.height=node.height;
        img.setAttribute('data-capture-visual-only','canvas');img.setAttribute('style',node.getAttribute('style')||'');
        try{img.src=node.toDataURL('image/png');representations.push({kind:'canvas',visual_only:true,method:'data_url'});}
        catch{const index=[...document.querySelectorAll('canvas')].indexOf(node);img.setAttribute('data-capture-canvas',String(index));representations.push({kind:'canvas',visual_only:true,method:'screenshot_pending',index});}
        return img;
      }
      if(node.shadowRoot){
-       const template=document.createElement('template');template.setAttribute('shadowrootmode','open');
+       const template=inert.createElement('template');template.setAttribute('shadowrootmode','open');
        for(const child of node.shadowRoot.childNodes)template.content.appendChild(clone(child));
        const css=sheetText(node.shadowRoot.adoptedStyleSheets);
-       if(css){const style=document.createElement('style');style.textContent=css;template.content.appendChild(style);}
+       if(css){const style=inert.createElement('style');style.textContent=css;template.content.appendChild(style);}
        copy.appendChild(template);
      }
    }
@@ -193,10 +194,10 @@ SERIALIZE = """() => {
  sourceStyles.forEach((source,i)=>{try{if(source.sheet&&targetStyles[i])targetStyles[i].textContent=[...source.sheet.cssRules].map(r=>r.cssText).join('\\n');}catch{issues.push({code:'cssom_inaccessible',message:'inline stylesheet'});}});
  for(const sheet of sourceSheets){if(sheet.ownerNode?.tagName==='LINK'){try{
    const href=sheet.ownerNode.getAttribute('href');const link=[...output.querySelectorAll('link')].find(e=>e.getAttribute('href')===href);
-   if(link){const style=document.createElement('style');style.setAttribute('data-capture-css-base',sheet.href);style.textContent=[...sheet.cssRules].map(r=>r.cssText).join(' ');link.replaceWith(style);}
+   if(link){const style=inert.createElement('style');style.setAttribute('data-capture-css-base',sheet.href);style.textContent=[...sheet.cssRules].map(r=>r.cssText).join(' ');link.replaceWith(style);}
  }catch{/* Network body preserves sheets whose CSSOM is inaccessible. */}}}
  const adopted=sheetText(document.adoptedStyleSheets);
- if(adopted){const style=document.createElement('style');style.textContent=adopted;(output.querySelector('head')||output).appendChild(style);}
+ if(adopted){const style=inert.createElement('style');style.textContent=adopted;(output.querySelector('head')||output).appendChild(style);}
  if(window.__captureClosedRoots)issues.push({code:'closed_shadow_root',message:'Shadow roots fechados não possuem estrutura extraída.',count:window.__captureClosedRoots});
  if(revealCount)representations.push({kind:'scroll_reveal',visual_only:true,method:'revealed_state',count:revealCount});
  if(fadeCount)representations.push({kind:'rotating_content',visual_only:true,method:'resting_opacity',count:fadeCount});

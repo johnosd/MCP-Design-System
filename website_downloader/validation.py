@@ -60,56 +60,31 @@ class OfflineValidator:
                 async with async_playwright() as pw:
                     browser=await pw.chromium.launch(timeout=min(30000,max(1,(left()-.25)*1000)))
                     try:
-                        for page_info in report["pages"]:
-                            for mode,data in page_info["modes"].items():
-                                for state in data["states"]:
-                                    if state["status"]!="captured":continue
-                                    self.log(f"Validação offline · {page_info['id']} · {mode} · {state['id']}")
-                                    context=await browser.new_context(**profile(pw,mode,data.get("device_name")),service_workers="block",java_script_enabled=False)
-                                    entry={"page_id":page_info["id"],"mode":mode,"state_id":state["id"],"status":"passed"}
-                                    try:
-                                        async def guard(route):
-                                            parsed=urlsplit(route.request.url)
-                                            if route.request.url.startswith(origin+"/") and monotonic()<deadline:
-                                                await route.continue_()
-                                            elif parsed.scheme in ("data","about"):
-                                                await route.continue_()
-                                            else:
-                                                result["blocked_requests"].append({"url":route.request.url,**entry})
-                                                await route.abort()
-                                        await context.route("**/*",guard)
-                                        page=await context.new_page()
-                                        page.on("pageerror",lambda error:result["errors"].append(str(error)))
-                                        page.on("response",lambda response:result["missing_files"].append(response.url) if response.status>=400 else None)
-                                        page.on("console",lambda message:result["errors"].append(message.text) if message.type=="error" else None)
-                                        path=state["documents"][0]["offline_path"]
-                                        confined(root,path)
-                                        await page.goto(origin+"/"+path,wait_until="load",timeout=left()*1000)
-                                        await page.evaluate("() => document.fonts.ready.then(()=>true)")
-                                        offline=f"screenshots/{page_info['id']}/{mode}/{state['id']}-offline.png"
-                                        diff=f"screenshots/{page_info['id']}/{mode}/{state['id']}-diff.png"
-                                        await page.screenshot(path=str(confined(root,offline)),full_page=True,timeout=left()*1000)
-                                        source=state.get("screenshot_path")
-                                        entry.update(offline_path=offline,diff_path=diff)
-                                        if source and confined(root,source).is_file():
-                                            comparison=compare_images(confined(root,source),confined(root,offline),confined(root,diff))
-                                            entry["comparison"]=comparison
-                                            if not comparison["identical"]:
-                                                entry["status"]="partial"
-                                                result["visual_differences"].append(dict(entry))
-                                        else:
-                                            entry["status"]="partial";entry["reason"]="source_screenshot_missing"
-                                        regions=await self._validate_regions(page,root,report,page_info,mode,state,origin,left)
-                                        if regions:
-                                            entry['regions']=regions
-                                            if any(r['status']!='passed' for r in regions):entry['status']='partial'
-                                        dynamic=await page.evaluate("() => document.getAnimations().filter(a=>a.playState==='running').map(a=>({target:a.effect?.target?.tagName,reason:'animation'}))")
-                                        if dynamic:
-                                            entry["variable_regions"]=dynamic;entry["status"]="partial"
-                                        result["contexts"].append(entry)
-                                    except Exception as error:
-                                        entry["status"]="failed";entry["reason"]=str(error);result["contexts"].append(entry);result["errors"].append(str(error))
-                                    finally:await context.close()
+                        jobs=[(page_info,mode,data,state) for page_info in report['pages'] for mode,data in page_info['modes'].items() for state in data['states'] if state['status']=='captured']
+                        degree=report.get('options',{}).get('parallelism',1)
+                        degree=min(degree,report.get('performance',{}).get('counters',{}).get('parallelism_effective',degree))
+                        completed={}
+                        async def one(index,job):
+                            value=await self._validate_state(browser,pw,root,report,origin,deadline,left,*job)
+                            completed[index]=value
+                        if degree<=1:
+                            try:
+                                for index,job in enumerate(jobs):await one(index,job)
+                            finally:
+                                for index in sorted(completed):
+                                    for key,rows in completed[index].items():result[key].extend(rows)
+                        else:
+                            slots=asyncio.Semaphore(degree)
+                            async def limited(index,job):
+                                async with slots:await one(index,job)
+                            tasks=[asyncio.create_task(limited(index,job)) for index,job in enumerate(jobs)]
+                            try:await asyncio.gather(*tasks)
+                            finally:
+                                for task in tasks:
+                                    if not task.done():task.cancel()
+                                await asyncio.gather(*tasks,return_exceptions=True)
+                                for index in sorted(completed):
+                                    for key,rows in completed[index].items():result[key].extend(rows)
                         await self._validate_motion(browser,pw,root,report,origin,left,result)
                     finally:await browser.close()
         except (TimeoutError,asyncio.TimeoutError):
@@ -121,6 +96,56 @@ class OfflineValidator:
         if result["status"]=="passed" and (result["blocked_requests"] or result["missing_files"] or result["errors"] or any(c["status"]!="passed" for c in result["contexts"])):
             result["status"]="partial"
         return result
+
+    async def _validate_state(self,browser,pw,root,report,origin,deadline,left,page_info,mode,data,state):
+        local={key:[] for key in ('contexts','blocked_requests','missing_files','errors','visual_differences')}
+        self.log(f"Validação offline · {page_info['id']} · {mode} · {state['id']}")
+        context=await browser.new_context(**profile(pw,mode,data.get("device_name")),service_workers="block",java_script_enabled=False)
+        entry={"page_id":page_info["id"],"mode":mode,"state_id":state["id"],"status":"passed"}
+        try:
+            async def guard(route):
+                parsed=urlsplit(route.request.url)
+                if route.request.url.startswith(origin+"/") and monotonic()<deadline:
+                    await route.continue_()
+                elif parsed.scheme in ("data","about"):
+                    await route.continue_()
+                else:
+                    local["blocked_requests"].append({"url":route.request.url,**entry})
+                    await route.abort()
+            await context.route("**/*",guard)
+            page=await context.new_page()
+            page.on("pageerror",lambda error:local["errors"].append(str(error)))
+            page.on("response",lambda response:local["missing_files"].append(response.url) if response.status>=400 else None)
+            page.on("console",lambda message:local["errors"].append(message.text) if message.type=="error" else None)
+            path=state["documents"][0]["offline_path"]
+            confined(root,path)
+            await page.goto(origin+"/"+path,wait_until="load",timeout=left()*1000)
+            await page.evaluate("() => document.fonts.ready.then(()=>true)")
+            offline=f"screenshots/{page_info['id']}/{mode}/{state['id']}-offline.png"
+            diff=f"screenshots/{page_info['id']}/{mode}/{state['id']}-diff.png"
+            await page.screenshot(path=str(confined(root,offline)),full_page=True,timeout=left()*1000)
+            source=state.get("screenshot_path")
+            entry.update(offline_path=offline,diff_path=diff)
+            if source and confined(root,source).is_file():
+                comparison=compare_images(confined(root,source),confined(root,offline),confined(root,diff))
+                entry["comparison"]=comparison
+                if not comparison["identical"]:
+                    entry["status"]="partial"
+                    local["visual_differences"].append(dict(entry))
+            else:
+                entry["status"]="partial";entry["reason"]="source_screenshot_missing"
+            regions=await self._validate_regions(page,root,report,page_info,mode,state,origin,left)
+            if regions:
+                entry['regions']=regions
+                if any(r['status']!='passed' for r in regions):entry['status']='partial'
+            dynamic=await page.evaluate("() => document.getAnimations().filter(a=>a.playState==='running').map(a=>({target:a.effect?.target?.tagName,reason:'animation'}))")
+            if dynamic:
+                entry["variable_regions"]=dynamic;entry["status"]="partial"
+            local["contexts"].append(entry)
+        except Exception as error:
+            entry["status"]="failed";entry["reason"]=str(error);local["contexts"].append(entry);local["errors"].append(str(error))
+        finally:await context.close()
+        return local
 
     async def _validate_regions(self,page,root,report,page_info,mode,state,origin,left):
         from .component_validation import compare_region,REGION_METADATA

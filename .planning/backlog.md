@@ -11,7 +11,7 @@ sistema sdd-*.
 | 003-captura-paralela-e-motion | Captura mais rápida, concorrência controlada e movimento offline | Implementada | [spec](../.sdd/specs/003-captura-paralela-e-motion/spec.md) | 29/29 (100%) |
 | 004-captura-componentes-estados-motion | Captura orientada a componentes, estados e movimento para design systems | Implementada | [spec](../.sdd/specs/004-captura-componentes-estados-motion/spec.md) | 66/66 (100%) |
 | 005-gerador-ds-limite-sem-llm | Gerador de design system no limite sem LLM, com camada opcional de LLM | Convergida | [spec](../.sdd/specs/005-gerador-ds-limite-sem-llm/spec.md) | 68/68 (100%) |
-| 006-gestao-web-claude | Gestão completa pela web, versão do design system pelo Claude e captura paralela | Planejada | [spec](../.sdd/specs/006-gestao-web-claude/spec.md) | 0/54 (0%) |
+| 006-gestao-web-claude | Gestão completa pela web, versão do design system pelo Claude e captura paralela | Em Execução | [spec](../.sdd/specs/006-gestao-web-claude/spec.md) | 62/63 (98.41%) |
 
 ### 001-website-downloader-captura-completa — Captura completa e fiel de sites
 
@@ -119,6 +119,8 @@ Todos os itens pertencem à mesma feature. A geração não ocorre automaticamen
 | Data | Área | Resumo |
 | --- | --- | --- |
 | 2026-12-07 | Composição de design systems | Comparação independente NeoStudy × NeoReader e revisão da skill: direção de arte, cobertura de variantes/estados, amostras comparáveis, documentação progressiva, layout demonstrável e avaliação visual separada de testes. Sincronização local/Claude/global e validação estrutural; HTMLs preservados. [Relatório](../.docs/avaliacao-gerador-design-system-2026-12-07.md). |
+| 2026-12-13 | Ações dos sites e andamento | Abrir URL/site baixado, baixar novamente e gerar/recriar design system diretamente no item; spinner por operação com abertura dos logs, retomada após recarga e correspondência por ID para URLs repetidas. Mantidas confirmações e acervo.23 testes da área, seis travas e dois smokes Chromium locais verdes; revisão de leitura do acervo real em390/1440px e serviço5001 atualizado. [Evidências](../.sdd/specs/006-gestao-web-claude/verification.md). Aceite visual do usuário pendente. |
+| 2026-12-13 | Testes críticos | 356 → 255 testes; 101 casos líquidos retirados/mesclados e nove módulos removidos. Fixtures sequenciais para dados sintéticos, referência imutável de motion por classe e runner com encerramento dos próprios workers, sem filtros/skips novos.30 contratos e seis travas preservados. `npm.cmd test`: 255 verdes, 0 skips, 1045,015 → 461,005 s incluindo limpeza, redução local de55,9%, exit0 e zero workers restantes. [Relatório](../.docs/testes-criticos-2026-12-13.md). |
 
 
 ## Bugs

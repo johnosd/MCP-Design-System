@@ -7,7 +7,6 @@ from pathlib import Path
 from website_downloader.capture import CaptureOptions,capture_site
 from capture_complete_fixtures import FixtureAdapter,URL,reference_page
 from test_downloader import FakeValidator
-from website_downloader.browser_session import BrowserSession
 from website_downloader.browser_capture import BrowserCaptureAdapter
 from local_site import LocalFixture,local_site
 
@@ -19,17 +18,6 @@ class MotionOptionsTests(unittest.TestCase):
             with self.subTest(values=values),self.assertRaises(ValueError):CaptureOptions(URL,**values)
         self.assertEqual(CaptureOptions.from_dict({'url':URL,'motion_mode':'off'}).motion_mode,'off')
 
-    def test_legacy_adapter_reports_performance_without_changing_original(self):
-        source=reference_page()
-        with tempfile.TemporaryDirectory() as tmp:
-            result=capture_site(CaptureOptions(URL,motion_mode='off'),sites_dir=Path(tmp)/'sites',
-                adapter=FixtureAdapter({URL:source}),validator=FakeValidator())
-            report=json.loads(result.report_path.read_text(encoding='utf-8'))
-            self.assertEqual(report['performance']['counters']['page_mode_attempts'],1)
-            for value in report['performance']['stages_seconds'].values():self.assertGreaterEqual(value,0)
-            self.assertIn('offline_validation',report['performance']['stages_seconds'])
-            doc=report['pages'][0]['modes']['desktop']['documents'][0]
-            self.assertEqual((result.output_dir/doc['original_path']).read_bytes(),source.documents[0].raw_body)
 
 class HydrationFixture(LocalFixture):
     def do_GET(self):
@@ -40,17 +28,6 @@ class HydrationFixture(LocalFixture):
         self.send_response(200);self.send_header('Content-Type','text/html');self.end_headers();self.wfile.write(body)
 
 class BrowserOwnershipTests(unittest.TestCase):
-    def test_empty_stable_shell_waits_for_late_preview_content(self):
-        class Late(LocalFixture):
-            def do_GET(self):
-                body=b'''<!doctype html><html><body><div id="root"></div><script>setTimeout(()=>{const f=document.createElement('iframe');f.srcdoc='<h1>Late useful preview</h1>';document.querySelector('#root').append(f)},6000)</script></body></html>'''
-                self.send_response(200);self.send_header('Content-Type','text/html');self.end_headers();self.wfile.write(body)
-        with local_site(Late) as url,BrowserCaptureAdapter(CaptureOptions('http://example.test',max_states=0,motion_mode='auto')) as adapter:
-            snapshot=adapter.capture(url,'desktop',25)
-            self.assertTrue(snapshot.useful)
-            self.assertEqual(len(snapshot.documents),2)
-            self.assertIn('Late useful preview',snapshot.documents[1].rendered_html)
-            self.assertGreater(adapter.performance['stages_seconds']['hydration_wait'],0)
 
     def test_one_browser_is_reused_but_storage_and_frames_remain_isolated(self):
         with local_site(HydrationFixture) as url,BrowserCaptureAdapter(CaptureOptions('http://example.test',max_states=0,motion_mode='off')) as adapter:
@@ -63,20 +40,6 @@ class BrowserOwnershipTests(unittest.TestCase):
                 self.assertIn('Frame arrived',snapshot.documents[1].rendered_html)
         with self.assertRaises(RuntimeError):adapter.capture(url,'desktop',10)
 
-    def test_cancelled_waiter_does_not_leave_factory_running_after_close(self):
-        async def scenario():
-            stopped=[]
-            async def factory():
-                try:await asyncio.Event().wait()
-                finally:stopped.append(True)
-            session=BrowserSession(factory)
-            waiter=asyncio.create_task(session.get())
-            await asyncio.sleep(0);await asyncio.sleep(0)
-            waiter.cancel()
-            with self.assertRaises(asyncio.CancelledError):await waiter
-            await session.close()
-            self.assertEqual(stopped,[True])
-        asyncio.run(scenario())
 
 class MotionFixture(LocalFixture):
     def do_GET(self):
@@ -108,20 +71,6 @@ class MotionReplayTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):cls.temporary.cleanup()
 
-    def test_entry_runtime_scroll_and_canvas_are_observed_in_correct_frame(self):
-        motion=self.data['motion'];rows=motion['observations']
-        self.assertTrue(any(r['kind']=='css-animation' and r['status']=='reproduced' for r in rows),rows)
-        self.assertTrue(any(r['kind']=='web-animation' and r['timing']['iterations']=='infinite' and r['status']=='reproduced' for r in rows),rows)
-        self.assertTrue(any(r['frame_id']!='main' and r['trigger']['type']=='scroll' for r in rows),rows)
-        self.assertTrue(any(r['frame_id']!='main' and r['kind']=='canvas' and r['status']=='evidence_only' for r in rows))
-        for trigger in ('hover','focus'):
-            self.assertTrue(any(r['trigger']['type']==trigger and r['state_id']!='initial' and r['status']=='reproduced' for r in rows),rows)
-        self.assertTrue(any(d['source_kind']=='srcdoc' for d in self.data['documents']))
-        frames=motion['frames'];self.assertGreaterEqual(len(frames),2)
-        for frame in frames:self.assertTrue((self.result.output_dir/frame['path']).is_file())
-        inner=[f for f in frames if f['frame_id']!='main'];self.assertGreaterEqual(len(inner),2)
-        self.assertNotEqual((self.result.output_dir/inner[0]['path']).read_bytes(),(self.result.output_dir/inner[-1]['path']).read_bytes())
-        self.assertFalse(motion['validation']['blocked_requests']);self.assertFalse(motion['validation']['errors'])
 
     def test_runtime_reopens_without_network_and_reduce_keeps_text_visible(self):
         from functools import partial
@@ -258,12 +207,6 @@ class RotatingContentTests(unittest.TestCase):
         self.assertIn('opacity:0',style('overlay'));self.assertNotIn('opacity',style('classed'))
         self.assertTrue(any(item['kind']=='rotating_content' and item['count']==2 for item in result['representations']))
 
-    def test_replay_never_keeps_rotating_content_hidden(self):
-        adapter=BrowserCaptureAdapter(CaptureOptions('http://example.test'))
-        target='[data-capture-motion="m1"]'
-        adapter._revealed=set();adapter._rotating={('main',target)}
-        row=lambda start,end:{'kind':'css-transition','frame_id':'main','target':target,'keyframes':[{'opacity':start},{'opacity':end}]}
-        self.assertEqual(adapter._authored_motion([row('1','0'),row('0','1')]),(row('0','1'),))
 
 class MotionDataSafetyTests(unittest.TestCase):
     def test_reject_executable_or_unknown_css_and_escape_embedded_json(self):

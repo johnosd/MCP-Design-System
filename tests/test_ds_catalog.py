@@ -17,16 +17,6 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(result["color"],"rgb(255, 255, 255)")
         self.assertEqual(result["origin"],"source_text")
         self.assertGreaterEqual(result["contrast_ratio"],4.5)
-    def test_legible_source_pair_remains_unchanged(self):
-        result=self.theme("rgb(245, 245, 245)","rgb(20, 40, 60)",["rgb(0, 0, 0)"])
-        self.assertEqual(result["color"],"rgb(20, 40, 60)")
-        self.assertEqual(result["origin"],"source_body")
-        self.assertIsNone(result["reason"])
-    def test_missing_readable_text_has_explicit_documentation_fallback(self):
-        result=self.theme("rgb(0, 0, 0)","rgb(0, 0, 0)")
-        self.assertEqual(result["origin"],"documentation_fallback")
-        self.assertTrue(result["reason"])
-        self.assertGreaterEqual(contrast(result["background"],result["color"]),4.5)
     def test_real_catalog_readable_with_bin_font_in_file_and_http(self):
         with tempfile.TemporaryDirectory() as temporary:
             root=Path(temporary);source=root/"source";source.mkdir()

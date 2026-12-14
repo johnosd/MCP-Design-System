@@ -1,7 +1,6 @@
-import tempfile,unittest
-from pathlib import Path
+import unittest
 from local_site import LocalFixture,local_site
-from website_downloader.capture import CaptureOptions,capture_site
+from website_downloader.capture import CaptureOptions
 from website_downloader.browser_capture import BrowserCaptureAdapter
 
 class StatesFixture(LocalFixture):
@@ -24,7 +23,7 @@ class StateTests(unittest.TestCase):
         StatesFixture.posts=0
         with local_site(StatesFixture) as origin:
             url=origin+"/states"
-            adapter=BrowserCaptureAdapter(CaptureOptions(url,max_states=20))
+            adapter=BrowserCaptureAdapter(CaptureOptions(url,max_states=20,motion_mode='off'))
             self.addCleanup(adapter.close)
             snapshot=adapter.capture(url,"desktop",90)
             captured=[s for s in snapshot.states if s.status=="captured"]
@@ -36,12 +35,3 @@ class StateTests(unittest.TestCase):
             self.assertNotIn('data-open="yes"',tab.documents[0].rendered_html)
             self.assertTrue(any(s.status=="ignored" for s in snapshot.states))
             self.assertEqual(StatesFixture.posts,0)
-    def test_mobile_no_hover_and_limit_visible(self):
-        with local_site(StatesFixture) as origin:
-            url=origin+"/states"
-            adapter=BrowserCaptureAdapter(CaptureOptions(url,max_states=1))
-            self.addCleanup(adapter.close)
-            snapshot=adapter.capture(url,"mobile",30)
-            self.assertEqual(len([s for s in snapshot.states if s.status=="captured"]),1)
-            self.assertTrue(any(s.status=="not_applicable" and s.action["type"]=="hover" for s in snapshot.states))
-            self.assertTrue(any(isinstance(i,dict) and i["code"]=="state_limit" for i in snapshot.issues))

@@ -24,6 +24,7 @@ def main():
     parser.add_argument("--motion-seconds",type=float,default=3)
     parser.add_argument("--max-motion-frames",type=int,default=6)
     parser.add_argument("--max-motion-bytes",type=int,default=16*1024*1024)
+    parser.add_argument("--parallelism",type=int,default=3,help="Contextos de captura simultâneos (1–6); 1 usa o caminho sequencial.")
     args=parser.parse_args()
     try:options=CaptureOptions(**vars(args))
     except ValueError as error:parser.error(str(error))
@@ -42,6 +43,8 @@ def main():
         print("Falha no download: "+str(error),file=sys.stderr);return 1
 def operations_main(argv):
     from . import service
+    from .busy import hold, BusyError
+    from .library import item_id
     from .operations import resolve_capture,reprocess_capture,complement_capture,complement_plan,local_limits,require_material
     parser=argparse.ArgumentParser(description='Nova derivação local ou observação explícita de lacunas de uma captura registrada.')
     parser.add_argument('command',choices=('reprocess','complement'));parser.add_argument('capture_id');parser.add_argument('--timeout-seconds',type=float,default=600)
@@ -60,9 +63,11 @@ def operations_main(argv):
     except (ValueError,TypeError) as e:parser.error(str(e))
     except FileNotFoundError as e:print(str(e),file=sys.stderr);return 1
     try:
-        result=reprocess_capture(source,args.operation,sites_dir=service.SITES_DIR,limits=limits,log=print) if args.command=='reprocess' else complement_capture(source,args.gap_id,limits=limits,log=print)
+        with hold(service.SITES_DIR.parent,['site-'+item_id(source.root.name)]):
+            result=reprocess_capture(source,args.operation,sites_dir=service.SITES_DIR,limits=limits,log=print) if args.command=='reprocess' else complement_capture(source,args.gap_id,limits=limits,log=print)
         print('Resultado: '+result.status);print('Capture ID: '+result.capture_id);print('Relatório: '+str(result.report_path));print('Aceite: aguardando sua avaliação.')
         return 0 if result.output_dir else 1
+    except BusyError as e:print('Captura ocupada: '+str(e),file=sys.stderr);return 2
     except Exception as e:print('Falha na operação: '+str(e),file=sys.stderr);return 1
 
 

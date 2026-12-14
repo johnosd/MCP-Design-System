@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>neostudy — Estúdio de criação</title>
+<link rel="stylesheet" href="../ds/neostudy.css">
+<link rel="stylesheet" href="../ds/app.css">
+</head>
+<body>
+<div class="app">
+  <header class="appbar">
+    <a class="brand" href="01-inicio.html"><span class="brand__word">neo<span>study</span></span></a>
+    <nav aria-label="Principal"><ul><li><a href="01-inicio.html">Início</a></li><li><a href="04-estudio.html" aria-current="page">Estúdio</a></li><li><a href="05-publicar.html">Publicar</a></li></ul></nav>
+    <div class="appbar__end"><a class="btn btn--primary btn--sm" href="06-criar-referencias.html"><svg aria-hidden="true"><use href="#i-plus"/></svg>Criar curso</a><span class="avatar" role="img" aria-label="Sua conta">JC</span></div>
+  </header>
+  <main class="app-main workspace">
+    <!-- Agente do curso -->
+    <section class="agent-pane" aria-labelledby="t-ag">
+      <div class="pane-title"><span class="avatar avatar--agent" aria-hidden="true"><svg><use href="#i-spark"/></svg></span><div><h2 id="t-ag">Agente do curso</h2><span class="ts-caption">Conhece o curso inteiro</span></div></div>
+      <div class="chat">
+        <div class="msg msg--agent"><div class="msg__bubble"><span class="msg__who">Agente do curso</span>A estrutura está pronta. Cada aula já tem contexto. Por onde começamos?</div></div>
+        <div class="msg msg--user"><div class="msg__bubble">Pela aula de memória.</div></div>
+        <div class="msg msg--agent"><div class="msg__bubble"><span class="msg__who">Agente do curso</span>Abri o contexto dela ao lado. O agente de aula monta os detalhes com você.</div></div>
+      </div>
+      <a class="btn btn--ghost btn--sm" href="06-criar-referencias.html" style="align-self:flex-start"><svg aria-hidden="true"><use href="#i-chev-l"/></svg>Rever referências, vagas e público</a>
+      <div class="composer">
+        <label class="sr-only" for="m-ag">Mensagem para o agente do curso</label>
+        <textarea id="m-ag" rows="2" placeholder="Peça uma mudança na ementa…"></textarea>
+        <div class="composer__bar"><button class="btn btn--ghost btn--sm" type="button"><svg aria-hidden="true"><use href="#i-upload"/></svg>Anexar</button><button class="btn btn--primary btn--icon" type="button" aria-label="Enviar"><svg aria-hidden="true"><use href="#i-send"/></svg></button></div>
+      </div>
+    </section>
+
+    <!-- Ementa -->
+    <section aria-labelledby="t-em">
+      <div class="page-head" style="margin-bottom:var(--space-4)">
+        <div><span class="t-eyebrow">Engenharia de Agentes</span><h1 id="t-em" style="font-size:32px;line-height:38px">Ementa</h1><p>3 temporadas · rascunho · 3 de 24 aulas criadas</p></div>
+        <button class="btn btn--primary end" type="button"><svg aria-hidden="true"><use href="#i-check"/></svg>Aprovar ementa</button>
+      </div>
+      <div class="season">
+        <div class="season__head"><h3>T1 · Fundamentos</h3><span class="chip chip--progress">2 de 4 criadas</span><button class="btn btn--agent btn--sm" type="button"><svg aria-hidden="true"><use href="#i-spark"/></svg>Montar temporada com agente</button></div>
+        <ol>
+          <li><i>1</i><span>O que é um agente</span><span class="chip chip--success"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Aula criada</span></li>
+          <li><i>2</i><span>Ferramentas e chamadas</span><span class="chip chip--success"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Aula criada</span></li>
+          <li aria-current="true"><i>3</i><span><b>Memória de longo prazo</b></span><span class="chip">Estrutura</span></li>
+          <li><i>4</i><span>Projeto da temporada</span><span class="chip">Estrutura</span></li>
+        </ol>
+      </div>
+      <div class="season">
+        <div class="season__head"><h3>T2 · Produção</h3><span class="chip">8 episódios</span><button class="btn btn--agent btn--sm" type="button"><svg aria-hidden="true"><use href="#i-spark"/></svg>Montar temporada com agente</button></div>
+        <ol>
+          <li><i>1</i><span>Avaliação e métricas</span><span class="chip">Estrutura</span></li>
+          <li><i>2</i><span>Observabilidade</span><span class="chip">Estrutura</span></li>
+          <li><i>3</i><span>Custos e latência</span><span class="chip chip--warning"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg>Revisar fonte</span></li>
+        </ol>
+      </div>
+      <div class="season">
+        <div class="season__head"><h3>T3 · Projeto final</h3><span class="chip">3 episódios</span><button class="btn btn--agent btn--sm" type="button"><svg aria-hidden="true"><use href="#i-spark"/></svg>Montar temporada com agente</button></div>
+        <ol><li><i>1</i><span>Agente de suporte de ponta a ponta</span><span class="chip">Estrutura</span></li></ol>
+      </div>
+    </section>
+
+    <!-- Contexto -->
+    <aside class="stack" style="--stack-gap:var(--space-5)" aria-label="Contexto">
+      <div>
+        <div class="pane-title"><h2>Contexto geral do curso</h2></div>
+        <div class="cluster" style="--cluster-gap:6px"><span class="chip">3 arquivos</span><span class="chip">2 cursos</span><span class="chip">6 requisitos</span><span class="chip">Intermediário</span></div>
+        <a class="btn btn--ghost btn--sm" href="10-criar-estrutura.html" style="margin-top:var(--space-2)"><svg aria-hidden="true"><use href="#i-file"/></svg>Abrir memória do curso (12 arquivos .md)</a>
+      </div>
+      <div class="stack" style="--stack-gap:var(--space-3)">
+        <div class="pane-title" style="margin:0"><h2>Contexto da aula · T1 E3</h2></div>
+        <p class="ts-body-sm" style="color:var(--ns-muted)"><b style="color:var(--ns-text)">Objetivo:</b> decidir o que guardar, como recuperar e quando esquecer.</p>
+        <ul class="stack" style="--stack-gap:var(--space-2)">
+          <li class="src"><span class="src__ico"><svg aria-hidden="true"><use href="#i-file"/></svg></span><span style="min-width:0"><span class="src__name">Ementa enviada</span><span class="src__meta">seção 4</span></span><span></span></li>
+          <li class="src src--agent"><span class="src__ico"><svg aria-hidden="true"><use href="#i-briefcase"/></svg></span><span style="min-width:0"><span class="src__name">Vagas analisadas</span><span class="src__meta">requisito recorrente · 02 dez</span></span><span></span></li>
+          <li class="src src--agent"><span class="src__ico"><svg aria-hidden="true"><use href="#i-book"/></svg></span><span style="min-width:0"><span class="src__name">Livro de referência</span><span class="src__meta">capítulo 7</span></span><span></span></li>
+          <li class="src"><span class="src__ico"><svg aria-hidden="true"><use href="#i-file"/></svg></span><span style="min-width:0"><span class="src__name">contexto-t1e3.md</span><span class="src__meta">Memória desta aula</span></span><span></span></li>
+        </ul>
+      </div>
+      <fieldset class="stack" style="--stack-gap:var(--space-2);border:0;padding:0;margin:0">
+        <legend class="ts-h6" style="margin-bottom:var(--space-3)">Formato da aula</legend>
+        <label class="opt-card"><input type="checkbox" checked disabled><span><b>Texto e código</b><small>Sempre incluído</small></span></label>
+        <label class="opt-card"><input type="checkbox" checked><span><b>Narração (TTS)</b><small>Voz sintética</small></span></label>
+        <label class="opt-card"><input type="checkbox" disabled aria-describedby="voz-h"><span><b>Minha voz clonada</b><small id="voz-h">Exige gravar consentimento</small></span><span class="chip chip--warning">Pendente</span></label>
+        <label class="opt-card"><input type="checkbox" checked><span><b>Avatar em vídeo</b><small>Apresentador sintético</small></span></label>
+      </fieldset>
+      <button class="btn btn--agent" type="button"><svg aria-hidden="true"><use href="#i-spark"/></svg>Criar aula com o agente de aula</button>
+    </aside>
+  </main>
+  <div class="dock">
+    <nav class="tabbar m-tabbar" aria-label="Abas do app">
+      <a href="01-inicio.html"><svg aria-hidden="true"><use href="#i-home"/></svg>Início</a>
+      <a href="01-inicio.html"><svg aria-hidden="true"><use href="#i-search"/></svg>Buscar</a>
+      <a href="04-estudio.html" aria-current="page"><svg aria-hidden="true"><use href="#i-studio"/></svg>Estúdio</a>
+      <a href="05-publicar.html"><svg aria-hidden="true"><use href="#i-publish"/></svg>Publicar</a>
+    </nav>
+  </div>
+</div>
+<script src="../ds/neostudy.js"></script>
+<script src="../ds/app.js"></script>
+</body>
+</html>

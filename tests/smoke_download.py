@@ -51,6 +51,14 @@ def check_capture(path):
     assert json.loads((path / "capture.json").read_text(encoding="utf-8"))["url"].startswith("http://127.0.0.1:")
 
 
+def wait_for_owned_captures():
+    # A failed UI assertion must not remove files still used by this test's jobs.
+    for worker in threading.enumerate():
+        if worker.name.startswith("capture-"):
+            worker.join(timeout=150)
+            assert not worker.is_alive(), f"Capture did not finish before cleanup: {worker.name}"
+
+
 def main():
     fixture = ThreadingHTTPServer(("127.0.0.1", 0), Fixture)
     web = make_server("127.0.0.1", 0, app, threaded=True)
@@ -76,9 +84,10 @@ def main():
             page.fill("#urlInput", source_url)
             page.click("#downloadBtn")
             page.wait_for_function("document.querySelector('#savedPath').textContent.startsWith('sites/')", timeout=120000)
+            page.locator('#successMessage > .result-details > summary').click()
             saved = (ROOT / page.locator("#savedPath").inner_text()).resolve()
-            created.append(saved)
             check_capture(saved)
+            created.append(saved)
             assert saved != created[0], "Repeated capture overwrote the first one"
             assert (created[0] / "index.html").exists()
             zip_url = page.locator("#downloadLink").get_attribute("href")
@@ -97,6 +106,7 @@ def main():
         print("PASS HTTP 404: CLI reports failure without publishing a site")
         (evidence / "result.json").write_text(json.dumps({"cli": "passed", "web_ui": "passed", "http_404": "passed", "source": "local fixture", "captures": [p.relative_to(ROOT).as_posix() for p in created]}, indent=2) + "\n", encoding="utf-8")
     finally:
+        wait_for_owned_captures()
         for server in (fixture, web):
             server.shutdown()
             server.server_close()
@@ -108,7 +118,10 @@ def main():
             shutil.rmtree(resolved)
 
 
-class CompleteFixture(__import__("test_browser_capture").RichFixture):
+from browser_capture_fixtures import RichFixture
+
+
+class CompleteFixture(RichFixture):
     def do_GET(self):
         if self.path.endswith("/missing"):
             self.send_error(404);return
@@ -174,13 +187,26 @@ def complete_main():
         with sync_playwright() as pw:
             browser=pw.chromium.launch()
             page=browser.new_page(viewport={"width":1280,"height":1000})
-            page.goto(web_url);assert page.input_value("#maxPages")=="5"
+            page.goto(web_url)
+            page.wait_for_function('window.settingsUI !== undefined')
+            page.evaluate('window.settingsUI.ready')
+            assert page.locator('[role="tab"]').count()==3
+            page.locator('#tab-sites').focus();page.keyboard.press('End')
+            assert page.locator('#panel-settings').is_visible()
+            page.keyboard.press('ArrowLeft');assert page.locator('#panel-design-systems').is_visible()
+            page.keyboard.press('Home');assert page.locator('#panel-sites').is_visible()
+            assert not page.locator('#maxPages').is_visible()
+            assert page.input_value("#maxPages")=="5"
             assert page.input_value("#maxDepth")=="1" and page.input_value("#timeoutSeconds")=="600"
             assert not page.is_checked("#includeInternal")
-            page.fill("#urlInput",base+"/rich");page.select_option("#captureMode","both")
+            page.fill("#urlInput",base+"/rich");page.click("#tab-settings");page.select_option("#captureMode","both")
             page.check("#includeInternal");page.fill("#maxPages","2");page.fill("#maxStates","2");page.fill("#timeoutSeconds","120")
+            page.evaluate('window.settingsUI.flush()')
+            configured=page.request.get(web_url+'/api/settings').json()['capture']
+            assert configured['mode']=='both' and configured['include_internal'] and configured['max_pages']==2 and configured['max_states']==2,configured
+            page.click("#tab-sites")
             page.click("#downloadBtn")
-            page.wait_for_function("document.querySelector('#logContainer').textContent.includes('Capturando página')",timeout=10000)
+            page.wait_for_function("document.querySelector('#logContainer').textContent.includes('Preparando navegador da captura')",timeout=10000)
             assert not page.inner_text("#savedPath"), "Progress must arrive before capture completion"
             assert page.is_disabled("#downloadBtn")
             page.wait_for_function("document.querySelector('#captureProgress').textContent.includes('Tempo decorrido:')",timeout=5000)
@@ -188,6 +214,7 @@ def complete_main():
             page.evaluate("() => {eventSource.dispatchEvent(new Event('error'));return finish(currentSessionId);}")
             assert page.is_disabled("#downloadBtn"), "Reconnection must not unlock an active capture"
             page.wait_for_function("document.querySelector('#savedPath').textContent.startsWith('sites/')",timeout=150000)
+            page.locator('#successMessage > .result-details > summary').click()
             saved=(ROOT/page.inner_text("#savedPath")).resolve();created.append(saved)
             report=json.loads((saved/"capture-report.json").read_text(encoding="utf-8"))
             ids.append(report["capture_id"])
@@ -210,6 +237,7 @@ def complete_main():
                     assert hashlib.sha256((saved/resource["original_path"]).read_bytes()).hexdigest()==resource["body_sha256"]
             assert json.loads((saved/"analysis/styles.json").read_text(encoding="utf-8"))["observations"]
             assert page.inner_text("#resultTitle")=="Captura parcial salva"
+            page.locator('.capture-logs > summary').click()
             logs=page.inner_text("#logContainer")
             assert "Estado 1/2" in logs and "Preparando arquivos offline" in logs and "Validação offline" in logs, logs
             assert "Tempo decorrido:" in page.inner_text("#captureProgress")
@@ -279,6 +307,7 @@ def complete_main():
         (evidence/"result.json").write_text(json.dumps({"source":"local controlled fixtures, real Chromium","status":"passed","capture_id":report["capture_id"],"page_count":len(report["pages"]),"modes":["desktop","mobile"],"real_restart":"passed","deadline":"partial_preserved","error":"diagnostic_only","acceptance":"pending","artifacts":"capture/"},indent=2)+"\n",encoding="utf-8")
         print("PASS complete capture: both modes, bounded pages, nested frames, states, styles, shadow/canvas, offline verification, partial/error, ZIP and actual process restart")
     finally:
+        wait_for_owned_captures()
         for server in (fixture,web):server.shutdown();server.server_close()
         from website_downloader.artifact_store import site_name
         prefix=site_name(base+"/rich").rsplit("_",1)[0]
@@ -296,5 +325,18 @@ def complete_main():
             shutil.rmtree(resolved)
 
 if __name__ == "__main__":
-    main()
-    complete_main()
+    import tempfile
+    from unittest.mock import patch
+    from website_downloader import app as web_module, service
+    project_root = ROOT
+    with tempfile.TemporaryDirectory(prefix="download-e2e-") as temporary:
+        ROOT = Path(temporary)
+        # Child CLI/restart processes resolve their own package root to this copy.
+        shutil.copytree(project_root / "website_downloader", ROOT / "website_downloader",
+                        ignore=shutil.ignore_patterns("__pycache__"))
+        with patch.object(web_module, "PROJECT_ROOT", ROOT), patch.object(service, "SITES_DIR", ROOT / "sites"):
+            main()
+            complete_main()
+        evidence = project_root / ".cache/verification-006" / ("smoke-download-" + uuid.uuid4().hex)
+        shutil.copytree(ROOT / ".cache/website-downloader/evidence", evidence)
+        print(evidence)

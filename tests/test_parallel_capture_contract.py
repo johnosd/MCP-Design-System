@@ -27,7 +27,7 @@ class SlowSite(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlsplit(self.path).path
-        if path not in ("/", "/b"):
+        if path not in ("/", "/b", "/c"):
             self.send_error(404)
             return
         cls = type(self)
@@ -36,8 +36,8 @@ class SlowSite(BaseHTTPRequestHandler):
             cls.peak = max(cls.peak, cls.active)
         try:
             time.sleep(.5)
-            link = "<a href='/b'>Página B</a>" if path == "/" else ""
-            body = PAGE.format(title="Início" if path == "/" else "B", link=link).encode("utf-8")
+            link = "<a href='/b'>Página B</a><a href='/c'>Página C</a>" if path == "/" else ""
+            body = PAGE.format(title="Início" if path == "/" else path[1:].upper(), link=link).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
@@ -78,7 +78,7 @@ class ParallelCaptureContract(unittest.TestCase):
         with local_site(SlowSite) as origin:
             for degree in (1, 3):
                 SlowSite.peak = 0
-                options = CaptureOptions(origin + "/", include_internal=True, max_pages=2, max_depth=1,
+                options = CaptureOptions(origin + "/", include_internal=True, max_pages=3, max_depth=1,
                                          max_states=6, timeout_seconds=150, motion_mode="off", parallelism=degree)
                 result = capture_with_options(options, sites_dir=Path(temporary.name) / str(degree) / "sites")
                 recorded, content = observed(result)

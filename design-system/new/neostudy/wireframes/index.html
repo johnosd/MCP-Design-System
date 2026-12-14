@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>neostudy — Wireframes</title>
+<link rel="stylesheet" href="ds/neostudy.css">
+<style>
+/* Quadro de telas: só tokens e componentes do DS */
+body{background:var(--ns-bg)}
+.wf-top{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--ns-bg-deep) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--ns-hairline)}
+.wf-top .container{display:flex;align-items:center;gap:var(--space-4);min-height:64px;flex-wrap:wrap}
+.wf-top .cluster{margin-left:auto}
+.wf-intro{padding-block:var(--space-8) var(--space-6)}
+.wf-intro h1{font-family:var(--font-display);font-weight:700;font-size:clamp(40px,6vw,72px);line-height:1;letter-spacing:-.03em;margin:var(--space-3) 0}
+.wf-intro p{color:var(--ns-muted);font-size:var(--text-body-lg);line-height:var(--lh-body-lg);max-width:64ch}
+.flows{display:grid;gap:var(--space-3);margin-top:var(--space-6)}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}
+.flow > b{width:72px;font-size:12px;font-weight:600;letter-spacing:var(--track-eyebrow);text-transform:uppercase;color:var(--ns-muted)}
+.flow a{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border-radius:var(--radius-chip);border:1px solid var(--ns-line);background:var(--ns-surface);color:var(--ns-text);font-size:13px;font-weight:600;text-decoration:none}
+.flow a:hover{border-color:var(--ns-muted)}
+.flow a i{font-style:normal;font-family:var(--font-mono);font-size:11px;color:var(--ns-primary-text)}
+.flow > span{color:var(--ns-subtle)}
+.board{padding-block:var(--space-7);border-top:1px solid var(--ns-hairline);scroll-margin-top:72px}
+.board__head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--space-3) var(--space-5);margin-bottom:var(--space-5)}
+.board__head .t-numeral{font-size:88px}
+.board__head h2{font-family:var(--font-display);font-weight:700;font-size:var(--text-title);line-height:var(--lh-title);letter-spacing:-.02em}
+.board__head p{color:var(--ns-muted);font-size:var(--text-body-sm);max-width:56ch;margin-top:4px}
+.board__head .end{margin-left:auto;display:flex;gap:var(--space-2);flex-wrap:wrap}
+.board__frames{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:var(--space-5);align-items:start}
+.frame{display:grid;gap:var(--space-2);min-width:0;margin:0}
+.frame__box{position:relative;overflow:hidden;border-radius:14px;border:1px solid var(--ns-line);background:var(--ns-bg-deep);height:400px}
+.frame__box iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0;background:var(--ns-bg)}
+.frame figcaption{display:flex;justify-content:space-between;font-size:12px;color:var(--ns-muted)}
+.frame figcaption a{font-weight:600}
+.hide-mobile .frame--m{display:none}
+.hide-mobile .board__frames{grid-template-columns:minmax(0,1fr)}
+@media (max-width:900px){.board__frames{grid-template-columns:minmax(0,1fr)} .frame--m{max-width:300px}}
+</style>
+</head>
+<body>
+<header class="wf-top">
+  <div class="container container--wide">
+    <a class="brand" href="#topo"><span class="brand__word">neo<span>study</span></span><span class="brand__tag">Wireframes</span></a>
+    <div class="cluster">
+      <a class="btn btn--ghost btn--sm" href="../design_system.html">Design system</a>
+      <button class="chip chip--filter" type="button" id="tgMobile" aria-pressed="true"><svg aria-hidden="true"><use href="#i-layers"/></svg>Mostrar mobile</button>
+      <button class="chip chip--filter" type="button" id="tgTheme" aria-pressed="false">Bancada no tema claro</button>
+    </div>
+  </div>
+</header>
+
+<main id="topo">
+  <section class="container container--wide wf-intro">
+    <span class="t-eyebrow">neostudy · 10 telas · desktop 1440 e mobile 390</span>
+    <h1>Do primeiro pedido<br>à série publicada.</h1>
+    <p>Telas em alta fidelidade montadas só com o design system: modo Sala para descobrir e continuar, Bancada para praticar e criar. Cada quadro é a tela real; clique em “Abrir” para navegar em tamanho cheio.</p>
+    <div class="flows">
+      <div class="flow"><b>Aluno</b><a href="#s01"><i>01</i>Início</a><span>→</span><a href="#s02"><i>02</i>Série</a><span>→</span><a href="#s03"><i>03</i>Aula</a></div>
+      <div class="flow"><b>Autor</b><a href="#s06"><i>06</i>Referências</a><span>→</span><a href="#s07"><i>07</i>Pesquisa</a><span>→</span><a href="#s08"><i>08</i>Vagas</a><span>→</span><a href="#s09"><i>09</i>Público</a><span>→</span><a href="#s10"><i>10</i>Estrutura</a><span>→</span><a href="#s04"><i>04</i>Estúdio</a><span>→</span><a href="#s05"><i>05</i>Publicar</a></div>
+    </div>
+  </section>
+  <div class="container container--wide" id="boards">
+    <noscript><p>Os quadros precisam de JavaScript. Abra as telas diretamente na pasta <code>screens/</code>.</p></noscript>
+  </div>
+</main>
+
+<script src="ds/neostudy.js"></script>
+<script>
+(() => {
+  const SCREENS = [
+    ['01','inicio','Início','Aluno','Sala','Retomar de onde parou, revisar antes de esquecer, séries com domínio comprovado e novidades da comunidade por mês.'],
+    ['02','serie','Série','Aluno','Sala','Temporadas e episódios com estado, conquista da temporada como credencial e fontes sempre à vista.'],
+    ['03','aula','Aula e prática','Aluno','Bancada','Teoria com avatar, prática com testes, quiz que libera quando os testes passam e tutor que não entrega a resposta.'],
+    ['04','estudio','Estúdio de criação','Autor','Bancada','Agente do curso, ementa por temporada, contexto da aula e formato (texto, narração, voz, avatar).'],
+    ['05','publicar','Publicar e exportar','Autor','Bancada','Publicar na neostudy ou exportar para a Udemy, com cada requisito e o motivo de cada bloqueio.'],
+    ['06','criar-referencias','Criar curso · Referências','Autor','Bancada','Etapa 1: pedido, envio de materiais e o papel de cada um; a memória registra o que o agente entendeu.'],
+    ['07','criar-pesquisa','Criar curso · Pesquisa de cursos','Autor','Bancada','Etapa 2: cursos parecidos, lacunas encontradas e o que aproveitar de cada um.'],
+    ['08','criar-vagas','Criar curso · Vagas','Autor','Bancada','Etapa 3 (opcional): requisitos mais pedidos viram objetivos; falha parcial com recuperação.'],
+    ['09','criar-publico','Criar curso · Público','Autor','Bancada','Etapa 4: nível, objetivo, carga horária e pré-requisitos; mudança pendente marca a próxima etapa.'],
+    ['10','criar-estrutura','Criar curso · Estrutura','Autor','Bancada','Etapa 5: temporadas e episódios com a origem de cada decisão; aprovar leva ao Estúdio.']
+  ];
+  const host = document.getElementById('boards');
+  host.innerHTML = SCREENS.map(([n, f, name, who, mode, desc]) => `
+    <article class="board" id="s${n}" aria-labelledby="h${n}">
+      <header class="board__head">
+        <span class="t-numeral" aria-hidden="true">${n}</span>
+        <div><h2 id="h${n}">${name}</h2><p>${desc}</p></div>
+        <div class="end"><span class="chip">${who}</span><span class="chip ${mode === 'Sala' ? 'chip--solid' : ''}">${mode}</span></div>
+      </header>
+      <div class="board__frames">
+        <figure class="frame frame--d"><div class="frame__box"><iframe data-src="screens/${n}-${f}.html" data-w="1440" title="${name} — desktop" loading="lazy"></iframe></div>
+          <figcaption><span>Desktop · 1440</span><a href="screens/${n}-${f}.html">Abrir</a></figcaption></figure>
+        <figure class="frame frame--m"><div class="frame__box"><iframe data-src="screens/${n}-${f}.html" data-w="390" title="${name} — mobile" loading="lazy"></iframe></div>
+          <figcaption><span>Mobile · 390</span><a href="screens/${n}-${f}.html">Abrir</a></figcaption></figure>
+      </div>
+    </article>`).join('');
+
+  const frames = [...document.querySelectorAll('.frame__box iframe')];
+  const theme = () => document.getElementById('tgTheme').getAttribute('aria-pressed') === 'true' ? '?theme=light' : '';
+  const load = () => frames.forEach(f => { f.src = f.dataset.src + theme(); });
+  const layout = (f) => {
+    const w = +f.dataset.w, box = f.parentElement, s = box.clientWidth / w, h = +(f.dataset.h || 900);
+    f.width = w; f.height = h;
+    f.style.width = w + 'px'; f.style.height = h + 'px'; f.style.transform = `scale(${s})`;
+    box.style.height = Math.ceil(h * s) + 'px';
+  };
+  addEventListener('message', e => {
+    const f = frames.find(x => x.contentWindow === e.source);
+    if (f && e.data && e.data.nsScreenHeight) { f.dataset.h = e.data.nsScreenHeight; layout(f); }
+  });
+  addEventListener('resize', () => frames.forEach(layout));
+  frames.forEach(layout); load();
+
+  const tm = document.getElementById('tgMobile'), tt = document.getElementById('tgTheme');
+  // o JS do DS já alterna aria-pressed de .chip--filter; aqui só reagimos ao novo estado
+  tm.addEventListener('click', () => { const on = tm.getAttribute('aria-pressed') === 'true'; document.body.classList.toggle('hide-mobile', !on); frames.forEach(layout); });
+  tt.addEventListener('click', () => load());
+})();
+</script>
+</body>
+</html>

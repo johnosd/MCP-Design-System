@@ -1,8 +1,12 @@
 import json,tempfile,unittest
 from pathlib import Path
 from website_downloader.design_system.api import *
-from design_system_fixtures import make_modern,FixtureInspector,FixtureValidator,ManualClock
+from design_system_fixtures import FixtureInspector,FixtureValidator,ManualClock
+from capture_fixture_helpers import make_modern
+from generation_unit_helpers import isolate_catalog_measurements
 class BudgetTests(unittest.TestCase):
+    def setUp(self):
+        isolate_catalog_measurements(self)
     def test_deadline_preserves_already_observed_foundations(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);source=make_modern(root);clock=ManualClock()

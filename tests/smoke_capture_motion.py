@@ -7,7 +7,7 @@ import threading
 import zipfile
 from io import BytesIO
 from pathlib import Path
-from time import monotonic
+from time import monotonic, sleep
 from unittest.mock import patch
 from http.server import ThreadingHTTPServer
 
@@ -47,17 +47,24 @@ def main():
                 tabs=[context.new_page() for _ in range(3)]
                 for tab,path in zip(tabs,['/missing','/reference','/reference']):
                     tab.goto(ui);tab.locator('#urlInput').fill(fixture+path)
-                    tab.locator('#maxStates').fill('0');tab.locator('#timeoutSeconds').fill('60')
+                    tab.locator('#tab-settings').click();tab.locator('#maxStates').fill('0');tab.locator('#timeoutSeconds').fill('60')
                     tab.get_by_text('Limites de movimento por página e modo',exact=True).click()
-                    tab.locator('#motionSeconds').fill('0.5');tab.locator('#motionFrames').fill('4')
+                    tab.locator('#motionSeconds').fill('0.5');tab.locator('#motionFrames').fill('4');tab.locator('#tab-sites').click()
                 for tab in tabs[:2]:tab.locator('#downloadBtn').click()
                 tabs[0].wait_for_function('currentSessionId!==null')
                 tabs[1].wait_for_function('currentSessionId!==null')
                 # Scheduler admits both operations before the third submission.
                 assert web.capture_scheduler.status()['running']==2
                 tabs[2].locator('#downloadBtn').click()
+                # The response can arrive before the worker enters the admission queue.
+                tabs[2].wait_for_function('currentSessionId!==null')
+                queued_deadline=monotonic()+5
+                while web.capture_scheduler.status()['waiting']!=1 and monotonic()<queued_deadline:sleep(.01)
                 assert web.capture_scheduler.status()=={'capacity':2,'running':2,'waiting':1}
                 expect(tabs[2].locator('#captureProgress')).to_contain_text('Aguardando uma vaga')
+                tabs[2].evaluate('window.activityUI.refresh(true)')
+                expect(tabs[2].locator('#activeOperationsHeading')).to_contain_text('1 na fila')
+                expect(tabs[2].locator('#appActivityState')).to_have_text('3 operações em andamento')
                 tabs[2].screenshot(path=str(OUT/'third-queued.png'),full_page=True)
                 result['third_queued']=True;failure_gate.set()
                 sessions=[tab.evaluate('currentSessionId') for tab in tabs]
@@ -116,13 +123,17 @@ def main():
                 page=mobile.new_page();page.goto(ui)
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
                 assert page.locator('label[for="motionMode"]').count()==1
+                page.locator('#tab-settings').click()
                 page.locator('#motionMode').focus();page.keyboard.press('Tab')
                 assert page.evaluate('document.activeElement.tagName')=='SUMMARY'
                 page.keyboard.press('Enter')
                 expect(page.locator('#motionSeconds')).to_be_visible()
                 page.screenshot(path=str(OUT/'ui-mobile.png'),full_page=True)
                 result['mobile_keyboard']=True;mobile.close();context.close()
-            finally:browser.close()
+            finally:
+                failure_gate.set();browser.close()
+                finish_deadline=monotonic()+90
+                while any(web.capture_scheduler.status()[key] for key in ('running','waiting')) and monotonic()<finish_deadline:sleep(.05)
         assert web.capture_scheduler.status()=={'capacity':2,'running':0,'waiting':0}
         result['status']='passed'
     finally:

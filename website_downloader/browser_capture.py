@@ -1,5 +1,7 @@
 """Bounded browser acquisition. Transformations and publication never occur here."""
 import asyncio
+import copy
+import threading
 from dataclasses import replace
 from time import monotonic
 from functools import wraps
@@ -11,6 +13,7 @@ from .browser_session import BrowserSession
 DESKTOP_PROFILE={"viewport":{"width":1920,"height":1080},"device_scale_factor":1,"is_mobile":False,"has_touch":False}
 DEFAULT_MOBILE_DEVICE="iPhone 13"
 FONT_SIGNATURES=((b"wOF2","font/woff2"),(b"wOFF","font/woff"),(b"OTTO","font/otf"),(b"\x00\x01\x00\x00","font/ttf"))
+_CONTEXT_SLOTS = threading.BoundedSemaphore(6)
 
 def _timed(stage):
     def decorate(function):
@@ -42,6 +45,7 @@ class BrowserCaptureAdapter:
         self._playwright = None
         self._closed = False
         self._owner_thread = None
+        self._reserved_slots = 0
 
     def __enter__(self):
         return self
@@ -56,7 +60,12 @@ class BrowserCaptureAdapter:
                     self._runner = None
         finally:
             self._closed = True
-            self._clear_bodies()
+            try:
+                self._clear_bodies()
+            finally:
+                while self._reserved_slots:
+                    _CONTEXT_SLOTS.release()
+                    self._reserved_slots -= 1
 
     def _clear_bodies(self):
         if getattr(self,"_body_dir",None):
@@ -129,19 +138,63 @@ class BrowserCaptureAdapter:
         self.allowed_origin=origin
 
     def capture(self,url,mode,remaining_seconds):
-        import threading
         if self._closed:
             raise RuntimeError('O adaptador de captura já foi fechado.')
         if remaining_seconds < 1:
             return PageSnapshot(url,url,mode,(),useful=False,issues=({"code":"time_limit","message":"Saldo insuficiente para iniciar Chromium."},))
+        self._prepare_runtime()
+        return self._runner.run(self._capture(url,mode,remaining_seconds))
+
+    def _prepare_runtime(self):
+        import threading
+        if self._closed:
+            raise RuntimeError('O adaptador de captura já foi fechado.')
         owner = threading.get_ident()
         if self._owner_thread is not None and self._owner_thread != owner:
             raise RuntimeError('O adaptador pertence à thread da sua captura.')
         if self._runner is None:
             self._owner_thread = owner
+            self._runtime_owner = self
             self._runner = asyncio.Runner()
             self._session = BrowserSession(self._launch_browser)
-        return self._runner.run(self._capture(url,mode,remaining_seconds))
+            _CONTEXT_SLOTS.acquire()
+            self._reserved_slots = 1
+            while self._reserved_slots < self.options.parallelism and _CONTEXT_SLOTS.acquire(blocking=False):
+                self._reserved_slots += 1
+            self._effective_degree = self._reserved_slots
+            self._context_limit = asyncio.Semaphore(self._effective_degree)
+            self._leased_contexts = set()
+            self.performance['counters']['parallelism_effective'] = self._effective_degree
+            # Allocate before copying adapters: every fork shares this owned directory.
+            self._save_body(b'')
+
+    def capture_many(self, jobs, remaining_seconds):
+        self._prepare_runtime()
+        async def run():
+            origin_ready=asyncio.Event() if self.allowed_origin is None else None
+            async def one(index, url, mode):
+                if origin_ready is not None and index:
+                    await origin_ready.wait()
+                fork = copy.copy(self)
+                fork._ready_cache = {}
+                fork._initial_origin_ready=origin_ready if index==0 else None
+                started=monotonic()
+                try:
+                    return await fork._capture(url, mode, max(.001,remaining_seconds-(started-begun)))
+                finally:
+                    if origin_ready is not None and index==0:origin_ready.set()
+            begun=monotonic()
+            return await asyncio.gather(*(one(index,url,mode) for index,(url,mode) in enumerate(jobs)), return_exceptions=True)
+        return self._runner.run(run())
+
+    async def _close_context(self, context):
+        if context not in self._leased_contexts:
+            return
+        try:
+            await context.close()
+        finally:
+            self._leased_contexts.remove(context)
+            self._context_limit.release()
 
     @_timed("readiness")
     async def _ready(self,frame,issues,for_frames=False):
@@ -324,6 +377,8 @@ class BrowserCaptureAdapter:
 
     async def _action_image(self,page,frame,action,phase,left):
         if len(self._motion_frames)>=self.options.max_motion_frames or left()<.05:return
+        assigned=getattr(self,'_assigned_motion_budget',None)
+        if assigned is not None and len(self._motion_frames)>=2:return
         clip=None
         if frame!=page.main_frame:
             box=await (await frame.frame_element()).bounding_box()
@@ -332,7 +387,7 @@ class BrowserCaptureAdapter:
                 x=max(0,box['x']);y=max(0,box['y']);w=min(box['x']+box['width'],vp['width'])-x;h=min(box['y']+box['height'],vp['height'])-y
                 if w>0 and h>0:clip={'x':x,'y':y,'width':w,'height':h}
         shot=await page.screenshot(clip=clip,animations='allow',timeout=max(1,min(2000,left()*1000)))
-        if self._motion_used_bytes+len(shot)>self.options.max_motion_bytes:
+        if self._motion_used_bytes+len(shot)>(assigned[1] if assigned is not None else self.options.max_motion_bytes):
             self._evidence.bundle['gaps'].append({'code':'motion_byte_limit','context_id':action['context_id'],'reason':'sequence_budget'})
             return
         self._motion_used_bytes+=len(shot)
@@ -342,6 +397,11 @@ class BrowserCaptureAdapter:
 
     async def _before_action(self,page,frame,action,left):
         self._action_started=monotonic();self._action_budget_started=self._action_started;self._action_window=0
+        assigned=getattr(self,'_assigned_motion_budget',None)
+        if assigned is not None:
+            self._action_window=assigned[0]
+            if self._action_window:await self._action_image(page,frame,action,'before',left)
+            return
         key=(action['frame_ref'],action['kind'])
         seconds=max(0,self.options.motion_seconds-self._motion_used_seconds)
         if len(self._motion_frames)+2<=self.options.max_motion_frames and seconds>.08 and key not in self._motion_sampled_groups:
@@ -356,9 +416,11 @@ class BrowserCaptureAdapter:
         if delay>0:await asyncio.sleep(min(delay,max(0,left()-.1)))
         if self._action_window:
             await self._action_image(page,frame,action,'after',left)
-            self._motion_used_seconds+=monotonic()-self._action_budget_started
+            elapsed=monotonic()-self._action_budget_started
+            assigned=getattr(self,'_assigned_motion_budget',None)
+            self._motion_used_seconds+=min(elapsed,assigned[0]) if assigned is not None else elapsed
         else:
-            pause=min(.05,left(),max(0,self.options.motion_seconds-self._motion_used_seconds))
+            pause=0 if hasattr(self,'_assigned_motion_budget') else min(.05,left(),max(0,self.options.motion_seconds-self._motion_used_seconds))
             if pause>0:
                 await asyncio.sleep(pause);self._motion_used_seconds+=pause
         from .component_evidence import build_action_motion
@@ -451,43 +513,138 @@ class BrowserCaptureAdapter:
         # Block all business requests and navigation before any exploration. Each action reloads initial.
         await page.context.add_init_script(scripts.READ_ONLY.replace("() => {","{",1))
         self._exploring=True
-        restoration_failures=RestorationFailures()
         for index,action in enumerate(selected):
-            self.log(f"Estado {index+1}/{len(selected)} · {mode} · {action['type']} · restaurando página e aplicando interação.")
             state_id=f"s{index+1:04d}"
             action.update(id=state_id,type=action['type'],state_id=state_id,
                           context_id='/'.join(('p0001',mode,state_id,action['frame_ref'])))
-            self._current_action=action
-            self._resource_state=state_id
+        if self._effective_degree>1 and len(selected)>1:
+            if self._capture_tasks:await asyncio.gather(*self._capture_tasks)
+            from .parallel_states import capture_states
+            return await capture_states(self,page,url,mode,selected,reference,raw,issues,checkpoints,left)
+        restoration_failures=RestorationFailures()
+        for index,action in enumerate(selected):
+            self.log(f"Estado {index+1}/{len(selected)} · {mode} · {action['type']} · restaurando página e aplicando interação.")
+            state_id=action['id']
             if restoration_failures.blocked(action['frame_ref']):
                 states.append(StateSnapshot(state_id,action,status='ignored',reason='restoration_repeated_failure'))
                 issues.append({'code':'restoration_repeated_failure','state_id':state_id,'message':'Ações dependentes de frame com restauração repetidamente indisponível ficaram pendentes.'})
                 continue
-            try:
-                port=BrowserStatePort(self,page,url,issues,left,reference,action)
-                result=await restore_state(reference,action,port=port,remaining_seconds=left())
-                action['restoration']={k:result[k] for k in ('status','frame_ref','node_ref','reason') if k in result}
-                if result.get('status')!='captured':
-                    restoration_failures.record(action['frame_ref'],result.get('reason','unknown'))
-                    raise ValueError('Restauração: '+result.get('reason','indisponível'))
-                restoration_failures.reset(action['frame_ref'])
-                action['context_id']='/'.join(('p0001',mode,state_id,result['frame_ref']))
-                if self.options.motion_mode=='auto':
-                    await self._observe_action(page,port,action,issues,left)
-                docs=await self._documents(page,raw,issues,checkpoints,scroll=False)
-                shot=await self._screenshot(page,left,issues)
-                styles=await self._styles(page,issues)
-                if self.options.motion_mode=='auto':await self._collect_action_motion(page,action)
-                states.append(StateSnapshot(state_id,action,docs,shot,styles,status="captured" if shot else "failed",reason=None if shot else "screenshot_missing"))
-            except Exception as error:
-                self.log(f"Estado {index+1}/{len(selected)} não obtido: {error}")
-                states.append(StateSnapshot(state_id,action,status="failed",reason=str(error)))
-                issues.append({"code":"state_failed","message":str(error),"state_id":state_id})
-            finally:self._restore_policy=None
+            state=await self._state(page,url,mode,action,reference,raw,issues,checkpoints,left)
+            states.append(state)
+            result=action.get('restoration',{})
+            if result.get('status')=='captured':restoration_failures.reset(action['frame_ref'])
+            elif result:restoration_failures.record(action['frame_ref'],result.get('reason','unknown'))
         return tuple(states)
+
+    async def _state(self,page,url,mode,action,reference,raw,issues,checkpoints,left):
+        from .capture import StateSnapshot
+        from .browser_state import BrowserStatePort
+        from .restoration import restore_state
+        state_id=action['id']
+        self._current_action=action
+        self._resource_state=state_id
+        try:
+            port=BrowserStatePort(self,page,url,issues,left,reference,action)
+            result=await restore_state(reference,action,port=port,remaining_seconds=left())
+            action['restoration']={k:result[k] for k in ('status','frame_ref','node_ref','reason') if k in result}
+            if result.get('status')!='captured':
+                raise ValueError('Restauração: '+result.get('reason','indisponível'))
+            action['context_id']='/'.join(('p0001',mode,state_id,result['frame_ref']))
+            if self.options.motion_mode=='auto':
+                await self._observe_action(page,port,action,issues,left)
+            docs=await self._documents(page,raw,issues,checkpoints,scroll=False)
+            shot=await self._screenshot(page,left,issues)
+            styles=await self._styles(page,issues)
+            if self.options.motion_mode=='auto':await self._collect_action_motion(page,action)
+            return StateSnapshot(state_id,action,docs,shot,styles,status="captured" if shot else "failed",reason=None if shot else "screenshot_missing")
+        except Exception as error:
+            self.log(f"Estado {state_id} não obtido: {error}")
+            issues.append({"code":"state_failed","message":str(error),"state_id":state_id})
+            return StateSnapshot(state_id,action,status="failed",reason=str(error))
+        finally:self._restore_policy=None
+
+    async def _open_page(self,browser,url,mode,left,deadline,resources,tasks,raw,issues,storage_state=None):
+        """Install the same capture instrumentation and guards in one owned context."""
+        context=None
+        await self._context_limit.acquire()
+        try:
+            config=profile(self._playwright,mode,self.options.device_name)
+            if storage_state is not None:config['storage_state']=storage_state
+            context=await browser.new_context(**config,service_workers="block")
+            self._leased_contexts.add(context)
+            context.set_default_timeout(min(10000,left()*1000))
+            await context.add_init_script(scripts.INSTRUMENT)
+            if self.options.motion_mode=='auto':await context.add_init_script(scripts.MOTION_INSTRUMENT)
+            page=await context.new_page()
+            async def guard(route):
+                from .capture import url_origin,canonical_url
+                target_origin=url_origin(route.request.url)
+                external_navigation=self.allowed_origin and route.request.is_navigation_request() and route.request.frame==page.main_frame and target_origin!=self.allowed_origin
+                unsafe=self._exploring and (route.request.method not in ("GET","HEAD") or route.request.resource_type in ("xhr","fetch","ping") or (route.request.is_navigation_request() and route.request.frame==page.main_frame and canonical_url(route.request.url)!=canonical_url(self._navigation_url)))
+                if self._exploring and self._restore_policy and not external_navigation and monotonic()<deadline:
+                    decision=self._restore_policy(self._ledger.request(route.request))
+                    if decision['decision']=='fulfill':
+                        await route.fulfill(status=decision['status'],body=decision['body'],content_type=decision['content_type'])
+                        return
+                if not self._exploring and not external_navigation and monotonic()<deadline:
+                    decision=self._ledger.cached(route.request)
+                    if decision['decision']=='fulfill':
+                        await route.fulfill(status=decision['status'],body=decision['body'],content_type=decision['content_type'])
+                        return
+                if monotonic()>=deadline or external_navigation or unsafe:
+                    await route.abort()
+                else:await route.continue_()
+            await context.route("**/*",guard)
+            cdp=await context.new_cdp_session(page)
+            root_frame=(await cdp.send("Page.getFrameTree"))["frameTree"]["frame"]["id"]
+            async def navigation_guard(event):
+                from .capture import url_origin,canonical_url
+                request=event["request"];target=request["url"]
+                external=event["frameId"]==root_frame and self.allowed_origin and url_origin(target)!=self.allowed_origin
+                unsafe=self._exploring and event["frameId"]==root_frame and canonical_url(target)!=canonical_url(self._navigation_url)
+                if monotonic()>=deadline or external or unsafe:
+                    issues.append({"code":"navigation_refused","message":"Navegação fora do escopo ou orçamento recusada antes do envio.","url":target})
+                    await cdp.send("Fetch.failRequest",{"requestId":event["requestId"],"errorReason":"BlockedByClient"})
+                else:await cdp.send("Fetch.continueRequest",{"requestId":event["requestId"]})
+            cdp.on("Fetch.requestPaused",navigation_guard)
+            await cdp.send("Fetch.enable",{"patterns":[{"urlPattern":"*","resourceType":"Document","requestStage":"Request"}]})
+            self._navigation_url=url
+            async def save(response,state_id):
+                request=response.request
+                if 300<=response.status<400:return
+                chain=[];original=request
+                while original is not None:
+                    chain.append(original.url);original=original.redirected_from
+                if request.resource_type not in ("document","stylesheet","image","font","media","script","xhr","fetch"):return
+                try:
+                    content_type=response.headers.get("content-type","application/octet-stream")
+                    if request.resource_type=="font" and content_type.lower().startswith("text/") and response.url.startswith(("http:","https:")):
+                        # Chromium's inspector decodes a body labelled as text and corrupts the
+                        # font, so ask again for the raw bytes.
+                        again=await context.request.get(response.url,headers=request.headers,timeout=min(10000,left()*1000))
+                        if not again.ok:raise ValueError(f"Fonte não obtida novamente: HTTP {again.status}")
+                        body=await again.body()
+                        content_type=next((kind for magic,kind in FONT_SIGNATURES if body.startswith(magic)),content_type)
+                    else:body=await response.body()
+                    body_path=None if request.resource_type=='document' else self._save_body(body)
+                    if state_id=='initial':self._ledger.record(request,body,content_type,response.status,headers=response.headers,body_path=body_path)
+                    if request.resource_type=="document":raw[response.url]=body
+                    else:resources.append(ResourceSnapshot(chain[-1],None,content_type,response.status,body_path=body_path,state_id=state_id,final_url=response.url,aliases=tuple(chain)))
+                except Exception as error:
+                    issues.append({"code":"response_failed","resource_url":response.url,"message":str(error)})
+            def schedule(response):
+                task=asyncio.create_task(save(response,self._resource_state));tasks.add(task);task.add_done_callback(tasks.discard)
+            page.on("response",schedule)
+            page.on("requestfailed",lambda request:issues.append({"code":"request_failed","resource_url":request.url,"message":request.failure or "Falha"}) if request.resource_type in ("document","image","font","stylesheet") else None)
+            return context,page,config
+        except BaseException:
+            if context is not None:await self._close_context(context)
+            else:self._context_limit.release()
+            raise
 
     async def _capture(self,url,mode,remaining_seconds):
         resources=[];tasks=set();raw={};issues=[];checkpoints=[];browser=None;context=None;latest=None
+        self._capture_resources=resources;self._capture_tasks=tasks
         self._checkpoints=checkpoints;self._region_count=0;self._region_bytes=0
         self._exploring=False
         self._restore_policy=None
@@ -512,75 +669,12 @@ class BrowserCaptureAdapter:
         try:
             async with asyncio.timeout(left()):
                 self._launch_timeout=min(30000,max(1,(left()-.25)*1000))
+                self._runtime_owner._launch_timeout=self._launch_timeout
                 self.log(f"Preparando navegador da captura · {mode}.")
                 browser=await self._session.get()
+                self._playwright=self._runtime_owner._playwright
                 try:
-                    config=profile(self._playwright,mode,self.options.device_name)
-                    context=await browser.new_context(**config,service_workers="block")
-                    context.set_default_timeout(min(10000,left()*1000))
-                    await context.add_init_script(scripts.INSTRUMENT)
-                    if self.options.motion_mode=='auto':await context.add_init_script(scripts.MOTION_INSTRUMENT)
-                    page=await context.new_page()
-                    async def guard(route):
-                        from .capture import url_origin,canonical_url
-                        target_origin=url_origin(route.request.url)
-                        external_navigation=self.allowed_origin and route.request.is_navigation_request() and route.request.frame==page.main_frame and target_origin!=self.allowed_origin
-                        unsafe=self._exploring and (route.request.method not in ("GET","HEAD") or route.request.resource_type in ("xhr","fetch","ping") or (route.request.is_navigation_request() and route.request.frame==page.main_frame and canonical_url(route.request.url)!=canonical_url(self._navigation_url)))
-                        if self._exploring and self._restore_policy and not external_navigation and monotonic()<deadline:
-                            decision=self._restore_policy(self._ledger.request(route.request))
-                            if decision['decision']=='fulfill':
-                                await route.fulfill(status=decision['status'],body=decision['body'],content_type=decision['content_type'])
-                                return
-                        if not self._exploring and not external_navigation and monotonic()<deadline:
-                            decision=self._ledger.cached(route.request)
-                            if decision['decision']=='fulfill':
-                                await route.fulfill(status=decision['status'],body=decision['body'],content_type=decision['content_type'])
-                                return
-                        if monotonic()>=deadline or external_navigation or unsafe:
-                            await route.abort()
-                        else:await route.continue_()
-                    await context.route("**/*",guard)
-                    cdp=await context.new_cdp_session(page)
-                    root_frame=(await cdp.send("Page.getFrameTree"))["frameTree"]["frame"]["id"]
-                    async def navigation_guard(event):
-                        from .capture import url_origin,canonical_url
-                        request=event["request"];target=request["url"]
-                        external=event["frameId"]==root_frame and self.allowed_origin and url_origin(target)!=self.allowed_origin
-                        unsafe=self._exploring and event["frameId"]==root_frame and canonical_url(target)!=canonical_url(self._navigation_url)
-                        if monotonic()>=deadline or external or unsafe:
-                            issues.append({"code":"navigation_refused","message":"Navegação fora do escopo ou orçamento recusada antes do envio.","url":target})
-                            await cdp.send("Fetch.failRequest",{"requestId":event["requestId"],"errorReason":"BlockedByClient"})
-                        else:await cdp.send("Fetch.continueRequest",{"requestId":event["requestId"]})
-                    cdp.on("Fetch.requestPaused",navigation_guard)
-                    await cdp.send("Fetch.enable",{"patterns":[{"urlPattern":"*","resourceType":"Document","requestStage":"Request"}]})
-                    self._navigation_url=url
-                    async def save(response,state_id):
-                        request=response.request
-                        if 300<=response.status<400:return
-                        chain=[];original=request
-                        while original is not None:
-                            chain.append(original.url);original=original.redirected_from
-                        if request.resource_type not in ("document","stylesheet","image","font","media","script","xhr","fetch"):return
-                        try:
-                            content_type=response.headers.get("content-type","application/octet-stream")
-                            if request.resource_type=="font" and content_type.lower().startswith("text/") and response.url.startswith(("http:","https:")):
-                                # Chromium's inspector decodes a body labelled as text and corrupts the
-                                # font, so ask again for the raw bytes.
-                                again=await context.request.get(response.url,headers=request.headers,timeout=min(10000,left()*1000))
-                                if not again.ok:raise ValueError(f"Fonte não obtida novamente: HTTP {again.status}")
-                                body=await again.body()
-                                content_type=next((kind for magic,kind in FONT_SIGNATURES if body.startswith(magic)),content_type)
-                            else:body=await response.body()
-                            body_path=None if request.resource_type=='document' else self._save_body(body)
-                            if state_id=='initial':self._ledger.record(request,body,content_type,response.status,headers=response.headers,body_path=body_path)
-                            if request.resource_type=="document":raw[response.url]=body
-                            else:resources.append(ResourceSnapshot(chain[-1],None,content_type,response.status,body_path=body_path,state_id=state_id,final_url=response.url,aliases=tuple(chain)))
-                        except Exception as error:
-                            issues.append({"code":"response_failed","resource_url":response.url,"message":str(error)})
-                    def schedule(response):
-                        task=asyncio.create_task(save(response,self._resource_state));tasks.add(task);task.add_done_callback(tasks.discard)
-                    page.on("response",schedule)
-                    page.on("requestfailed",lambda request:issues.append({"code":"request_failed","resource_url":request.url,"message":request.failure or "Falha"}) if request.resource_type in ("document","image","font","stylesheet") else None)
+                    context,page,config=await self._open_page(browser,url,mode,left,deadline,resources,tasks,raw,issues)
                     self.log(f"Navegando para {url}")
                     response=await page.goto(url,wait_until="domcontentloaded",timeout=left()*1000)
                     self.log(f"Página respondeu · HTTP {response.status if response else 'sem resposta'} · aguardando recursos.")
@@ -588,6 +682,10 @@ class BrowserCaptureAdapter:
                         return PageSnapshot(url,page.url,mode,(),useful=False,issues=("HTTP "+str(response.status if response else "navigation"),))
                     from .capture import url_origin
                     self.allowed_origin=self.allowed_origin or url_origin(page.url)
+                    initial_ready=getattr(self,'_initial_origin_ready',None)
+                    if initial_ready is not None:
+                        self._runtime_owner.allowed_origin=self.allowed_origin
+                        initial_ready.set()
                     self._navigation_url=page.url
                     if tasks:await asyncio.gather(*tasks)
                     self.log(f"Recursos iniciais recebidos: {len(resources)}. Verificando conteúdo útil.")
@@ -647,7 +745,7 @@ class BrowserCaptureAdapter:
                         counters=self.performance['counters'];counters[key]=counters.get(key,0)+value
                     for task in tasks:task.cancel()
                     if tasks:await asyncio.gather(*tasks,return_exceptions=True)
-                    if context:await context.close()
+                    if context:await self._close_context(context)
         except (TimeoutError,asyncio.TimeoutError):
             self.log("Tempo de captura esgotado; retornando as evidências disponíveis.")
             if latest:return replace(latest,states=tuple(self._states_observed),component_evidence=self._evidence.finish(self._states_observed),representations=tuple(self._representations),resources=tuple(resources),motion=self._authored_motion(self._motion_observations)+tuple(self._state_motion),motion_frames=tuple(self._motion_frames),issues=tuple(issues)+({"code":"time_limit","message":"Orçamento de captura esgotado."},))

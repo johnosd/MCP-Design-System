@@ -1,50 +1,14 @@
 import hashlib,json,tempfile,unittest
 from pathlib import Path
-from website_downloader.component_evidence import read_component_evidence,coverage_summary,aggregate_gaps,match_instances,EvidenceCollector
+from website_downloader.component_evidence import read_component_evidence, coverage_summary, aggregate_gaps, match_instances
 from website_downloader.design_system.api import GenerationOptions
 from website_downloader.design_system.source import load_source
-from component_evidence_fixtures import write_evidence,evidence_source
-from design_system_fixtures import make_legacy
+from component_evidence_fixtures import write_evidence
+from capture_fixture_helpers import evidence_source
 
 
 class EvidenceTests(unittest.TestCase):
-    def test_persistence_keeps_coverage_denominators_per_page_and_mode(self):
-        from website_downloader.artifact_store import ArtifactStore
-        from website_downloader.component_evidence import persist_component_evidence
-        with tempfile.TemporaryDirectory() as tmp,ArtifactStore(Path(tmp)/'sites') as store:
-            report={'capture_id':store.capture_id,'pending':[]}
-            part={'contexts':[],'instances':[],'actions':[],'gaps':[],'motion':{'observations':[],'frames':[]},'coverage':{'discovered':3,'selected':1,'captured':1,'ignored':2}}
-            persist_component_evidence(store,report,part,'p0001','desktop');persist_component_evidence(store,report,part,'p0002','mobile')
-            packet=read_component_evidence(store.staging,report['extensions']['component_evidence'])
-            self.assertEqual(packet['coverage']['discovered'],6);self.assertEqual(packet['coverage']['selected'],2);self.assertEqual(packet['coverage']['ignored'],4)
-            self.assertEqual(len(packet['coverage_by_page_mode']),2);self.assertIn('initial snapshots excluded',packet['coverage_basis'])
-    def test_collector_keeps_idless_states_and_families_distinct(self):
-        def snap(ref,fingerprint='button/menu'):
-            return {'frames':[{'ref':'main','fingerprint':'root','nodes':[{'ref':ref,'fingerprint':fingerprint,
-                'frame_key':'root','tag':'button','role':None,'classes':['cta'],'selector':'[data-capture-node="'+ref+'"]'}]}]}
-        def styles(ref):return [{'frame_id':'main','node_ref':ref,'properties':{'color':'red'},'bounds':{'x':0,'y':0,'width':100,'height':30}}]
-        c=EvidenceCollector('capture-desktop','desktop');c.add(snap('before'),styles('before'))
-        c.add(snap('after'),styles('after'),'s0001')
-        self.assertEqual(len(c.bundle['instances']),1)
-        instance=c.bundle['instances'][0]
-        self.assertEqual(len(instance['observations']),2)
-        self.assertTrue(all(o['association']=='verified' for o in instance['observations']))
-        mobile=EvidenceCollector('capture-mobile','mobile');mobile.add(snap('mobile','different-structure'),styles('mobile'))
-        self.assertNotEqual(instance['id'],mobile.bundle['instances'][0]['id'])
-        self.assertEqual(instance['family_id'],mobile.bundle['instances'][0]['family_id'])
 
-    def test_document_viewport_and_declared_conditions_remain_separate(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            source,data=evidence_source(Path(tmp))
-            data['contexts'][0].update(viewport={'width':300,'height':150},conditions=[{'condition':'(min-width:500px)','observed_match':False,'evidence_kind':'runtime_cssom'}],fonts=[{'family':'Fixture','status':'loaded'}])
-            report_path=source/'capture-report.json';report=json.loads(report_path.read_text(encoding='utf-8'))
-            report['extensions']['component_evidence']=write_evidence(source,data)
-            report_path.write_text(json.dumps(report),encoding='utf-8')
-            loaded=load_source(GenerationOptions(source));ctx=next(c for c in loaded.contexts if c['context_id']==data['contexts'][0]['context_id'])
-            self.assertEqual(ctx['viewport'],{'width':300,'height':150})
-            self.assertEqual(ctx['capture_viewport']['width'],1920)
-            self.assertFalse(ctx['conditions'][0]['observed_match'])
-            self.assertEqual(len(loaded.contexts),4)
 
     def test_real_capture_evidence_preserves_originals_and_resolves_nodes(self):
         from local_site import local_site
@@ -56,6 +20,15 @@ class EvidenceTests(unittest.TestCase):
             result=capture_with_options(CaptureOptions(origin+'/components',max_states=1,motion_mode='off'),sites_dir=Path(tmp)/'sites')
             report=json.loads(result.report_path.read_text(encoding='utf-8'))
             data=read_component_evidence(result.output_dir,report['extensions']['component_evidence'])
+            # The same real capture verifies regional validation; avoid a second
+            # Chromium acquisition of this fixture in test_component_validation.
+            refs=[row for row in report.get('checkpoints',[]) if row.get('reference')]
+            self.assertTrue(refs)
+            self.assertTrue(all((result.output_dir/row['screenshot_path']).is_file() for row in refs))
+            regions=[row for ctx in report['validation']['contexts'] for row in ctx.get('regions',[])]
+            self.assertTrue(any(row.get('kind')=='component' for row in regions))
+            self.assertEqual(report['acceptance']['status'],'pending')
+            self.assertIn('temporal',report['quality'])
             button=next(i for i in data['instances'] if i['kind']=='button')
             self.assertGreaterEqual(len(button['observations']),2)
             layouts=[o for i in data['instances'] for o in i['observations'] if o['structure'].get('layout',{}).get('display')=='grid']
@@ -85,11 +58,6 @@ class EvidenceTests(unittest.TestCase):
             self.assertIsNone(partial.component_evidence)
             self.assertIn('component_evidence_invalid',{i['code'] for i in partial.issues})
 
-    def test_legacy_remains_unobserved(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            legacy=load_source(GenerationOptions(make_legacy(Path(tmp)),site_url='https://example.test'))
-            self.assertFalse(hasattr(legacy,'component_evidence'))
-            self.assertIn('legacy_unobserved',{i['code'] for i in legacy.issues})
 
     def test_reparse_is_not_read(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -14,8 +14,13 @@ from .capture import CaptureOptions,capture_reasons
 from .artifact_store import confined
 from .capture_jobs import CaptureScheduler
 from .local_server import create_local_server
+from .settings import load_settings
+from .operations_log import get_log
+from .busy import BusyError, hold
 
 app=Flask(__name__)
+from .web_guard import install_guard
+install_guard(app)
 from .design_system.web import register_design_system
 register_design_system(app,lambda:PROJECT_ROOT)
 message_queues={}
@@ -51,7 +56,17 @@ def _report_for(capture_id):
         except (OSError,ValueError):continue
     return None
 
-def process_download(session_id,options,capture_id,runner=None,metadata=None):
+def process_download(session_id,options,capture_id,runner=None,metadata=None,release=None,operation_log=None):
+    try:
+        _process_download(session_id,options,capture_id,runner,metadata,operation_log)
+    finally:
+        try:
+            if operation_log is not None:
+                operation_log.finish(session_id,**(_progress(session_id) or {"status":"error"}))
+        finally:
+            if release is not None:release()
+
+def _process_download(session_id,options,capture_id,runner=None,metadata=None,operation_log=None):
     messages=message_queues[session_id]
     def log(message):
         now=time.time()
@@ -59,6 +74,7 @@ def process_download(session_id,options,capture_id,runner=None,metadata=None):
             state=download_results[session_id]
             state.update(stage=str(message),last_activity_at=now)
             elapsed=max(0,now-state["started_at"])
+        if operation_log is not None:operation_log.update(session_id,stage=str(message))
         line=f"[+{elapsed:.0f}s] {message}"
         messages.put(line)
         print(f"[{capture_id[:8]}] {line}",flush=True)
@@ -67,6 +83,7 @@ def process_download(session_id,options,capture_id,runner=None,metadata=None):
             state=download_results[session_id]
             state['job_phase']=value
             if value=='running':state['execution_started_at']=time.time()
+        if operation_log is not None:operation_log.update(session_id,job_phase=value)
         if value=='running':
             log('Operação iniciada; preparando '+metadata['operation']+'.' if metadata else 'Download iniciado; preparando captura.')
         elif capture_scheduler.status()['running'] >= capture_scheduler.capacity:
@@ -82,6 +99,7 @@ def process_download(session_id,options,capture_id,runner=None,metadata=None):
                 "options":asdict(options),"finished_at":time.time()}
         result['performance']=report.get('performance',{})
         result.update(metadata or {})
+        if (metadata or {}).get('operation')=='recapture':result['replaced']=captured.output_dir is not None
         result['provenance']=report.get('provenance')
         result['motion_summary']={}
         for page in report.get('pages',[]):
@@ -94,6 +112,8 @@ def process_download(session_id,options,capture_id,runner=None,metadata=None):
     except Exception as error:
         log(f"Falha no download: {error}")
         result={"status":"error","quality":"error","error":str(error),"capture_id":capture_id,"finished_at":time.time()}
+        if metadata:
+            result.update(metadata)
     with state_lock:
         download_results[session_id].update(result,job_phase='finished')
 
@@ -103,13 +123,24 @@ def index():
 
 @app.route("/start-download",methods=["POST"])
 def start_download():
-    try:options=CaptureOptions.from_dict(request.get_json(silent=True))
+    try:
+        body=request.get_json(silent=True)
+        if not isinstance(body,dict):raise ValueError("Envie um objeto JSON com a URL.")
+        options=CaptureOptions.from_dict({**load_settings(PROJECT_ROOT)["capture"],**body})
     except (ValueError,TypeError) as error:return jsonify(error=str(error)),400
     return jsonify(_enqueue(options))
 
-def _enqueue(options,runner=None,metadata=None):
+def _enqueue(options,runner=None,metadata=None,release=None):
     _expire_sessions()
     session_id=str(uuid.uuid4());capture_id=str(uuid.uuid4())
+    release_callback=release
+    released=False
+    def release_once():
+        nonlocal released
+        with state_lock:
+            if released:return
+            released=True
+        if release_callback is not None:release_callback()
     with state_lock:
         message_queues[session_id]=queue.Queue()
         now=time.time()
@@ -117,9 +148,23 @@ def _enqueue(options,runner=None,metadata=None):
                                      "started_at":now,"queued_at":now,"job_phase":"queued",
                                      "last_activity_at":now,"stage":"Aguardando uma vaga de extração."}
         download_results[session_id].update(metadata or {})
-    worker=threading.Thread(target=process_download,args=(session_id,options,capture_id,runner,metadata),daemon=True)
-    worker.name="capture-"+session_id
-    worker.start()
+    operation_log=get_log(PROJECT_ROOT)
+    try:
+        kind=(metadata or {}).get('operation','capture')
+        if kind in {'transform','analyze','validate'}:kind='reprocess'
+        operation_log.begin(session_id,kind,options.url,
+                            status_url='/status/'+session_id,events_url='/stream/'+session_id,
+                            source_item_id=(metadata or {}).get('source_item_id'))
+        worker=threading.Thread(target=process_download,args=(session_id,options,capture_id,runner,metadata,release_once,operation_log),daemon=True)
+        worker.name="capture-"+session_id
+        worker.start()
+    except BaseException:
+        with state_lock:
+            download_results[session_id].update(status='error',finished_at=time.time(),job_phase='finished',
+                                                error='Não foi possível iniciar a operação.')
+        try:operation_log.finish(session_id,status='error',stage='Não foi possível iniciar a operação.')
+        finally:release_once()
+        raise
     return dict(session_id=session_id,capture_id=capture_id,options=asdict(options),status_url='/status/'+session_id,events_url='/stream/'+session_id,**(metadata or {}))
 
 from .web_management import register_management
@@ -151,7 +196,12 @@ def capture_operation(capture_id):
             options=replace(CaptureOptions.from_dict(source.report['options']),timeout_seconds=limits['timeout_seconds'])
             runner=lambda log,cid:reprocess_capture(source,operation,sites_dir=PROJECT_ROOT/'sites',limits=limits,log=log,capture_id=cid)
             metadata={'operation':operation,'source_capture_id':capture_id}
-        return jsonify(_enqueue(options,runner,metadata)),202
+        from .library import item_id
+        token=hold(PROJECT_ROOT,['site-'+item_id(source.root.name)])
+        try:return jsonify(_enqueue(options,runner,metadata,release=token.release)),202
+        except BaseException:
+            token.release();raise
+    except BusyError as error:return jsonify(error=str(error),code='busy'),409
     except MaterialUnavailable as error:return jsonify(error=str(error)),422
     except FileNotFoundError as error:return jsonify(error=str(error)),404
     except (ValueError,TypeError) as error:return jsonify(error=str(error)),400
@@ -252,6 +302,10 @@ def main():
     parser = argparse.ArgumentParser(description="Interface local do Website Downloader")
     parser.add_argument("--open-browser", action="store_true", help="Abre a página após o servidor iniciar")
     args = parser.parse_args()
+    from . import dirswap
+    dirswap.recover(PROJECT_ROOT)
+    dirswap.purge_trash(PROJECT_ROOT)
+    get_log(PROJECT_ROOT).list_operations()
     # Bind before opening a tab: a failed second start must not appear successful
     # by opening an older server that happens to answer on the same port.
     server = create_local_server(app, host='127.0.0.1', port=5001)

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>neostudy — Criar curso: Vagas (opcional)</title>
+<link rel="stylesheet" href="../ds/neostudy.css">
+<link rel="stylesheet" href="../ds/app.css">
+</head>
+<body>
+<div class="app">
+  <header class="appbar">
+    <a class="brand" href="01-inicio.html"><span class="brand__word">neo<span>study</span></span></a>
+    <nav aria-label="Principal"><ul><li><a href="01-inicio.html">Início</a></li><li><a href="04-estudio.html" aria-current="page">Estúdio</a></li><li><a href="05-publicar.html">Publicar</a></li></ul></nav>
+    <div class="appbar__end"><span class="avatar" role="img" aria-label="Sua conta">JC</span></div>
+  </header>
+  <div class="stepbar">
+    <ol class="stepper" aria-label="Etapas de criação do curso">
+      <li class="step step--done"><a class="step__n" href="06-criar-referencias.html"><i><svg aria-hidden="true"><use href="#i-check"/></svg></i>Referências</a><span>2 arquivos .md</span></li>
+      <li class="step step--done"><a class="step__n" href="07-criar-pesquisa.html"><i><svg aria-hidden="true"><use href="#i-check"/></svg></i>Pesquisa de cursos</a><span>3 arquivos .md</span></li>
+      <li class="step step--now" aria-current="step"><a class="step__n" href="08-criar-vagas.html"><i>3</i>Vagas</a><span>Opcional · em andamento</span></li>
+      <li class="step"><a class="step__n" href="09-criar-publico.html"><i>4</i>Público</a><span>A seguir</span></li>
+      <li class="step"><a class="step__n" href="10-criar-estrutura.html"><i>5</i>Estrutura</a><span>A seguir</span></li>
+    </ol>
+  </div>
+  <main class="app-main workspace">
+    <section class="agent-pane" aria-labelledby="t-ag">
+      <div class="pane-title"><span class="avatar avatar--agent" aria-hidden="true"><svg><use href="#i-spark"/></svg></span><div><h2 id="t-ag">Agente de curso</h2><span class="ts-caption">Contexto do curso: 5 arquivos</span></div></div>
+      <div class="chat">
+        <div class="msg msg--agent"><div class="msg__bubble"><span class="msg__who">Agente de curso</span>Quer que o curso prepare para alguma vaga? Isso é opcional: dá para pular.</div></div>
+        <div class="msg msg--user"><div class="msg__bubble">Engenheiro de dados, remoto, no Brasil.</div></div>
+        <div class="msg msg--agent"><div class="msg__bubble"><span class="msg__who">Agente de curso</span>Li 18 vagas. Requisitos que aparecem em mais da metade viram objetivos dos episódios.</div></div>
+      </div>
+      <div class="composer">
+        <label class="sr-only" for="m-ag">Mensagem para o agente de curso</label>
+        <textarea id="m-ag" rows="2" placeholder="Responda ou peça uma mudança…"></textarea>
+        <div class="composer__bar"><button class="btn btn--ghost btn--sm" type="button"><svg aria-hidden="true"><use href="#i-upload"/></svg>Anexar</button><button class="btn btn--primary btn--icon" type="button" aria-label="Enviar"><svg aria-hidden="true"><use href="#i-send"/></svg></button></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="t-step">
+      <div class="page-head"><div><span class="t-eyebrow">Etapa 3 de 5 · opcional</span><h1 id="t-step">Vagas relacionadas</h1><p>O que o mercado pede vira objetivo de episódio. Pule se o curso não mira uma vaga.</p></div></div>
+      <div class="stage-grid stage-grid--2" style="margin-bottom:var(--space-5)">
+        <div class="field"><label for="f-cargo">Cargo</label><input class="input" id="f-cargo" type="text" value="Engenheiro(a) de dados"></div>
+        <div class="field"><label for="f-reg">Região</label><select class="input" id="f-reg"><option selected>Brasil · remoto</option><option>Brasil · presencial</option><option>Global · remoto</option></select></div>
+      </div>
+      <div class="panel" style="margin-bottom:var(--space-5)">
+        <div class="cluster" style="justify-content:space-between;margin-bottom:var(--space-2)"><h2 class="ts-h6">Requisitos mais pedidos</h2><span class="chip chip--agent"><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg>18 vagas · coletadas em 14 dez 2026</span></div>
+        <ul class="req">
+          <li><span>SQL avançado</span><span class="bar" role="img" aria-label="94% das vagas"><i style="width:94%"></i></span><b>94%</b></li>
+          <li><span>Python</span><span class="bar" role="img" aria-label="89% das vagas"><i style="width:89%"></i></span><b>89%</b></li>
+          <li><span>Orquestração de pipelines</span><span class="bar" role="img" aria-label="72% das vagas"><i style="width:72%"></i></span><b>72%</b></li>
+          <li><span>Streaming (Kafka)</span><span class="bar" role="img" aria-label="56% das vagas"><i style="width:56%"></i></span><b>56%</b></li>
+          <li><span>Qualidade e contratos de dados</span><span class="bar bar--agent" role="img" aria-label="41% das vagas"><i style="width:41%"></i></span><b>41%</b></li>
+          <li><span>Kubernetes</span><span class="bar bar--agent" role="img" aria-label="22% das vagas"><i style="width:22%"></i></span><b>22%</b></li>
+        </ul>
+        <p class="ts-helper" style="margin-top:var(--space-2)">Em lima: viram objetivos (acima de 50%). Em lilás: o agente sugere como bônus.</p>
+      </div>
+      <ul class="stack" style="--stack-gap:var(--space-2)" aria-label="Vagas lidas">
+        <li class="src src--agent"><span class="src__ico"><svg aria-hidden="true"><use href="#i-briefcase"/></svg></span><span style="min-width:0"><span class="src__name">Engenheiro(a) de dados pleno</span><span class="src__meta"><span>Vaga · coletada em 14 dez 2026</span><span>remoto</span></span></span><button class="btn btn--ghost btn--sm" type="button">Ver requisitos</button></li>
+        <li class="src src--agent"><span class="src__ico"><svg aria-hidden="true"><use href="#i-briefcase"/></svg></span><span style="min-width:0"><span class="src__name">Analytics engineer</span><span class="src__meta"><span>Vaga · coletada em 14 dez 2026</span><span>remoto</span></span></span><button class="btn btn--ghost btn--sm" type="button">Ver requisitos</button></li>
+        <li class="src src--error"><span class="src__ico"><svg aria-hidden="true"><use href="#i-briefcase"/></svg></span><span style="min-width:0"><span class="src__name">3 vagas não abriram</span><span class="src__meta"><span class="err">● o site não respondeu · as outras 18 estão salvas</span></span></span><button class="btn btn--secondary btn--sm" type="button"><svg aria-hidden="true"><use href="#i-refresh"/></svg>Tentar de novo</button></li>
+      </ul>
+      <div class="step-actions"><a class="btn btn--ghost" href="09-criar-publico.html">Pular esta etapa</a><a class="btn btn--primary btn--lg" href="09-criar-publico.html">Definir público<svg aria-hidden="true"><use href="#i-send"/></svg></a></div>
+    </section>
+
+    <aside aria-labelledby="t-mem">
+      <div class="pane-title"><h2 id="t-mem">Memória desta etapa</h2><span class="ts-caption end">versão 1</span></div>
+      <p class="ts-caption" style="margin-bottom:var(--space-3)">O que o agente entendeu. As próximas etapas leem estes arquivos.</p>
+      <div class="mem">
+        <div class="tabs" role="tablist" aria-label="Arquivos da memória" data-tabs>
+          <button class="tab" role="tab" id="mt-1" aria-controls="mp-1" aria-selected="true">requisitos.md</button>
+          <button class="tab" role="tab" id="mt-2" aria-controls="mp-2" aria-selected="false" tabindex="-1">vagas.md</button>
+        </div>
+        <pre role="tabpanel" id="mp-1" aria-labelledby="mt-1" tabindex="0"><span class="h1"># Requisitos → objetivos</span>
+<span class="h2">## Obrigatórios (&gt;50%)</span>
+- SQL avançado
+- Python
+- Orquestração de pipelines
+- Streaming (Kafka)
+<span class="h2">## Bônus</span>
+- Qualidade e contratos de dados</pre>
+        <pre role="tabpanel" id="mp-2" aria-labelledby="mt-2" tabindex="0" hidden><span class="h1"># Vagas lidas</span>
+- 18 vagas · Brasil · remoto
+- coleta: 14 dez 2026
+- 3 falharam (site fora do ar)</pre>
+        <div class="mem-foot"><span class="ts-caption">Sem mudanças pendentes</span></div>
+      </div>
+    </aside>
+  </main>
+</div>
+<script src="../ds/neostudy.js"></script>
+<script src="../ds/app.js"></script>
+</body>
+</html>

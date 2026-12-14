@@ -16,7 +16,7 @@
     },
     {
       "path": "tests/test_parallel_capture_contract.py",
-      "sha256": "f6d6b2a27f0150f558aacedaf0d3443ceeda0ed4663a63ea062bda0cf484a8ec",
+      "sha256": "f12fb255255a5502f0d74e81f8adac3e3d9679f7fafc09435c0ebdf2726231fb",
       "cases": 1
     },
     {

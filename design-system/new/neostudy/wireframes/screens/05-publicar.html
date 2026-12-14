@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>neostudy — Publicar e exportar</title>
+<link rel="stylesheet" href="../ds/neostudy.css">
+<link rel="stylesheet" href="../ds/app.css">
+</head>
+<body>
+<div class="app">
+  <header class="appbar">
+    <a class="brand" href="01-inicio.html"><span class="brand__word">neo<span>study</span></span></a>
+    <nav aria-label="Principal"><ul><li><a href="01-inicio.html">Início</a></li><li><a href="04-estudio.html">Estúdio</a></li><li><a href="05-publicar.html" aria-current="page">Publicar</a></li></ul></nav>
+    <div class="appbar__end"><a class="btn btn--primary btn--sm" href="06-criar-referencias.html"><svg aria-hidden="true"><use href="#i-plus"/></svg>Criar curso</a><span class="avatar" role="img" aria-label="Sua conta">JC</span></div>
+  </header>
+  <main class="app-main">
+    <div class="wrap sec" style="padding-bottom:var(--space-8)">
+      <div class="page-head">
+        <div><span class="t-eyebrow">Engenharia de Agentes</span><h1>Publicar e exportar</h1><p>Nada gerado pela IA sai sem a sua revisão. Cada bloqueio diz o que falta.</p></div>
+      </div>
+      <div class="pub-grid">
+        <section class="pub-card" aria-labelledby="t-pub">
+          <div class="cluster" style="justify-content:space-between"><h2 id="t-pub">Publicar na neostudy</h2><span class="chip chip--warning">1 pendência</span></div>
+          <p class="ts-body-sm" style="color:var(--ns-muted)">Sua série entra no catálogo.</p>
+          <div class="cover-card" style="max-width:420px"><span class="cover" data-format="backdrop" data-palette="indigo" data-motif="nodes" data-seed="Engenharia de Agentes"><span class="cover__art" aria-hidden="true"></span><span class="cover__body"><span class="cover__kicker">3 temporadas · 24 episódios</span><span class="cover__title">Engenharia de Agentes</span></span></span></div>
+          <ul class="checklist">
+            <li class="ok"><span class="ico-wrap"><svg aria-hidden="true"><use href="#i-check"/></svg></span><span><b>Ementa aprovada</b><span class="ts-caption">Revisada por você em 10 dez 2026</span></span><span class="chip chip--success">Ok</span></li>
+            <li class="ok"><span class="ico-wrap"><svg aria-hidden="true"><use href="#i-check"/></svg></span><span><b>Revisão das aulas</b><span class="ts-caption">24 de 24 aprovadas</span></span><span class="chip chip--success">Ok</span></li>
+            <li class="pend"><span class="ico-wrap"><svg aria-hidden="true"><use href="#i-alert"/></svg></span><span><b>Direitos das fontes</b><span class="ts-caption">Confirme que pode usar os materiais enviados</span></span><button class="btn btn--secondary btn--sm" type="button">Confirmar</button></li>
+          </ul>
+          <div class="cluster"><button class="btn btn--primary btn--lg" type="button" data-open-modal="modal-pub"><svg aria-hidden="true"><use href="#i-publish"/></svg>Publicar série…</button></div>
+        </section>
+
+        <section class="pub-card" aria-labelledby="t-udemy">
+          <div class="cluster" style="justify-content:space-between"><h2 id="t-udemy">Exportar para a Udemy</h2><span class="chip chip--danger">1 bloqueio</span></div>
+          <p class="ts-body-sm" style="color:var(--ns-muted)">Gera um pacote; você envia na sua conta.</p>
+          <ul class="checklist">
+            <li class="ok"><span class="ico-wrap"><svg aria-hidden="true"><use href="#i-check"/></svg></span><span><b>Mínimo de 5 aulas</b><span class="ts-caption">24 episódios na série</span></span><span class="chip chip--success">Atende</span></li>
+            <li class="ok"><span class="ico-wrap"><svg aria-hidden="true"><use href="#i-check"/></svg></span><span><b>Mínimo de 30 min de vídeo (720p ou mais)</b><span class="ts-caption">4h12 gerados em 1080p</span></span><span class="chip chip--success">Atende</span></li>
+            <li class="pend"><span class="ico-wrap"><svg aria-hidden="true"><use href="#i-alert"/></svg></span><span><b>Revisão humana e sua experiência</b><span class="ts-caption">A Udemy não aceita curso 100% gerado por IA. Grave a abertura de cada temporada.</span></span><span class="chip chip--warning">Revisar</span></li>
+            <li class="ok"><span class="ico-wrap"><svg aria-hidden="true"><use href="#i-check"/></svg></span><span><b>Aviso de uso de IA na descrição</b><span class="ts-caption">Incluído automaticamente na primeira linha</span></span><span class="chip chip--success">Incluído</span></li>
+            <li class="block"><span class="ico-wrap"><svg aria-hidden="true"><use href="#i-x"/></svg></span><span><b>Consentimento da voz clonada</b><span class="ts-caption">Gravação do titular da voz</span></span><span class="chip chip--danger">Bloqueia</span></li>
+          </ul>
+          <p class="mono-note">This course contains the use of artificial intelligence.</p>
+          <div><span class="t-eyebrow">O pacote inclui</span>
+            <div class="cluster" style="--cluster-gap:6px;margin-top:var(--space-2)"><span class="chip"><svg class="ico" aria-hidden="true"><use href="#i-film"/></svg>Vídeos MP4</span><span class="chip">Legendas</span><span class="chip"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Quizzes</span><span class="chip"><svg class="ico" aria-hidden="true"><use href="#i-code"/></svg>Arquivos de código</span><span class="chip"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Roteiro de upload</span></div>
+          </div>
+          <div class="cluster"><button class="btn btn--secondary btn--lg" type="button" disabled aria-describedby="pkg-h">Gerar pacote</button><span class="ts-helper" id="pkg-h">Libera após o consentimento da voz.</span></div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <dialog class="modal" id="modal-pub" aria-labelledby="modal-pub-t" aria-describedby="modal-pub-d">
+    <div class="modal__head">
+      <div><h2 id="modal-pub-t">Publicar Engenharia de Agentes?</h2><p id="modal-pub-d">A série entra no catálogo. Você pode despublicar depois, mas quem salvou mantém o acesso.</p></div>
+      <button class="btn btn--ghost btn--icon btn--sm" type="button" data-close-modal aria-label="Fechar"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="modal__body"><p class="ts-body-sm" style="color:var(--ns-muted)">Ainda falta confirmar os direitos das fontes. Confirme agora para continuar.</p>
+      <label class="opt-card" style="margin-top:var(--space-3)"><input type="checkbox"><span><b>Posso usar os materiais enviados</b><small>Ementa, plano de estudos e apostila</small></span></label></div>
+    <div class="modal__foot"><button class="btn btn--ghost" type="button" data-close-modal>Cancelar</button><button class="btn btn--primary" type="button" data-close-modal>Confirmar e publicar</button></div>
+  </dialog>
+  <div class="dock">
+    <nav class="tabbar m-tabbar" aria-label="Abas do app">
+      <a href="01-inicio.html"><svg aria-hidden="true"><use href="#i-home"/></svg>Início</a>
+      <a href="01-inicio.html"><svg aria-hidden="true"><use href="#i-search"/></svg>Buscar</a>
+      <a href="04-estudio.html"><svg aria-hidden="true"><use href="#i-studio"/></svg>Estúdio</a>
+      <a href="05-publicar.html" aria-current="page"><svg aria-hidden="true"><use href="#i-publish"/></svg>Publicar</a>
+    </nav>
+  </div>
+</div>
+<script src="../ds/neostudy.js"></script>
+<script src="../ds/app.js"></script>
+</body>
+</html>

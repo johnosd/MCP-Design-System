@@ -8,6 +8,15 @@ from functools import lru_cache
 from tinycss2.serializer import serialize_string_value, serialize_url
 from bs4 import BeautifulSoup
 
+
+def rewrite_html_worker(job):
+    """Spawn-safe CPU worker: no filesystem writes or shared diagnostics."""
+    html, base_url, current_path, resources, frames, pages, css_bases = job
+    issues, transformations = [], []
+    result = rewrite_html(html, base_url, current_path, resources, frames=frames, pages=pages,
+                          issues=issues, transformations=transformations, css_bases=css_bases)
+    return result, issues, transformations
+
 def relative(target, current):
     return os.path.relpath(target, Path(current).parent).replace("\\", "/")
 

@@ -1,16 +1,17 @@
 """Independent, bounded local generation jobs and replayable progress."""
-import collections,json,threading,time,uuid
+import collections,hashlib,json,threading,time,uuid
 from dataclasses import asdict
 from pathlib import Path
 from .api import generate_design_system,site_directory
 from .publication import SiteBusyError
 from ..artifact_store import atomic_json
+from ..operations_log import get_log
 
 class GenerationJobs:
     def __init__(self,project_root):
         self.root=Path(project_root);self.jobs={};self.active={}
         self.condition=threading.Condition()
-    def submit(self,options,source):
+    def submit(self,options,source,on_finish=None):
         key=source.site_key
         with self.condition:
             for gid,job in list(self.jobs.items()):
@@ -21,8 +22,19 @@ class GenerationJobs:
                 "site_id":site_directory(key),"source_id":source.source_id,"started_at":now,
                 "last_activity_at":now,"stage":"Iniciando geração.","logs":collections.deque(maxlen=1000),"sequence":0}
             self.active[key]=gid
-        worker=threading.Thread(target=self._run,args=(gid,options),daemon=True)
-        worker.name="design-system-"+gid;worker.start()
+        try:
+            get_log(self.root).begin(gid,'generation',source.site_key,
+                status_url='/design-system-api/generations/'+gid,events_url='/design-system-api/generations/'+gid+'/events',
+                source_item_id=hashlib.sha256(options.source_dir.name.encode()).hexdigest()[:24],site_id=site_directory(key))
+            worker=threading.Thread(target=self._run,args=(gid,options,on_finish),daemon=True)
+            worker.name="design-system-"+gid;worker.start()
+        except BaseException:
+            with self.condition:
+                self.jobs[gid].update(status='error',finished_at=time.time());self.active.pop(key,None)
+            try:get_log(self.root).finish(gid,status='error')
+            finally:
+                if on_finish is not None:on_finish()
+            raise
         return gid
     def log(self,gid,message):
         with self.condition:
@@ -31,7 +43,14 @@ class GenerationJobs:
             line=f"[+{time.time()-job['started_at']:.0f}s] {message}"
             job["logs"].append((job["sequence"],line));self.condition.notify_all()
         print("[DS "+gid[:8]+"] "+line,flush=True)
-    def _run(self,gid,options):
+        get_log(self.root).update(gid,stage=str(message),job_phase='running')
+    def _run(self,gid,options,on_finish=None):
+        try:self._execute(gid,options)
+        finally:
+            try:get_log(self.root).finish(gid,**(self.get(gid) or {'status':'error'}))
+            finally:
+                if on_finish is not None:on_finish()
+    def _execute(self,gid,options):
         self.log(gid,"Geração iniciada; mantendo a captura original.")
         try:
             result=generate_design_system(options,output_root=self.root/"design-system/original",
